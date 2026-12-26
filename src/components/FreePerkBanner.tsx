@@ -96,8 +96,8 @@ const FreePerkBanner: React.FC<FreePerkBannerProps> = ({ userId }) => {
               Chegaste aos {Math.round(perk.km_total ?? 0)} km. A viagem fica por nossa conta!
             </p>
           </div>
-          <div className="w-16 h-16 rounded-full liquid-glass-subcard border-t-white/40 border-[#DDB658]/40 flex flex-col items-center justify-center shadow-2xl">
-            <span className="material-symbols-outlined text-[#F0D082] text-2xl">celebration</span>
+          <div className="w-16 h-16 rounded-full liquid-glass-subcard border-t-white/40 border-[#e5e5e5]/40 flex flex-col items-center justify-center shadow-2xl">
+            <span className="material-symbols-outlined text-[#fefefe] text-2xl">celebration</span>
           </div>
         </div>
       </section>
@@ -118,14 +118,14 @@ const FreePerkBanner: React.FC<FreePerkBannerProps> = ({ userId }) => {
           </div>
           {/* Circular Liquid Glass Gauge */}
           <div className="relative flex items-center justify-center w-24 h-24 -mt-1">
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#DCB354]/25 to-transparent blur-md pointer-events-none" />
-            <div className="absolute inset-0 rounded-full border border-[#DDB658]/35 animate-pulse" />
+            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#e2e2e2]/25 to-transparent blur-md pointer-events-none" />
+            <div className="absolute inset-0 rounded-full border border-[#e5e5e5]/35 animate-pulse" />
             <div className="absolute inset-1.5 rounded-full border border-white/10" />
-            <div className="w-16 h-16 rounded-full liquid-glass-subcard border-t-white/40 border-[#DDB658]/40 flex flex-col items-center justify-center shadow-2xl">
+            <div className="w-16 h-16 rounded-full liquid-glass-subcard border-t-white/40 border-[#e5e5e5]/40 flex flex-col items-center justify-center shadow-2xl">
               <span className="text-xl font-bold text-white tracking-tight leading-none filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
                 {(perk.free_km_available ?? 0).toFixed(0)}
               </span>
-              <span className="text-[9px] uppercase tracking-wider text-[#E2C37A] mt-0.5 font-bold">km</span>
+              <span className="text-[9px] uppercase tracking-wider text-[#f1f1f1] mt-0.5 font-bold">km</span>
             </div>
           </div>
         </div>
@@ -133,7 +133,7 @@ const FreePerkBanner: React.FC<FreePerkBannerProps> = ({ userId }) => {
         {/* Progress Track */}
         <div className="mt-4 pt-1 relative z-10">
           <div className="w-full h-2.5 rounded-full bg-[#0d0d10] border-t border-black border-b border-white/10 overflow-hidden p-[1.5px] shadow-inner">
-            <div className="h-full rounded-full bg-gradient-to-r from-[#946F1C] via-[#E2C167] to-[#FFF3D1] w-full shadow-[0_0_14px_rgba(225,185,85,0.7)] relative">
+            <div className="h-full rounded-full bg-gradient-to-r from-[#717171] via-[#efefef] to-[#ffffff] w-full shadow-[0_0_14px_rgba(231, 231, 231, 0.7)] relative">
               <div className="absolute inset-x-0 top-0 h-[40%] bg-white/40 rounded-full" />
               <div aria-hidden="true" className="sheen-overlay" />
             </div>
@@ -159,14 +159,14 @@ const FreePerkBanner: React.FC<FreePerkBannerProps> = ({ userId }) => {
         </div>
         {/* Circular Liquid Glass Gauge */}
         <div className="relative flex items-center justify-center w-24 h-24 -mt-1">
-          <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#DCB354]/25 to-transparent blur-md pointer-events-none" />
-          <div className="absolute inset-0 rounded-full border border-[#DDB658]/35 animate-pulse" />
+          <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#e2e2e2]/25 to-transparent blur-md pointer-events-none" />
+          <div className="absolute inset-0 rounded-full border border-[#e5e5e5]/35 animate-pulse" />
           <div className="absolute inset-1.5 rounded-full border border-white/10" />
-          <div className="w-16 h-16 rounded-full liquid-glass-subcard border-t-white/40 border-[#DDB658]/40 flex flex-col items-center justify-center shadow-2xl">
+          <div className="w-16 h-16 rounded-full liquid-glass-subcard border-t-white/40 border-[#e5e5e5]/40 flex flex-col items-center justify-center shadow-2xl">
             <span className="text-2xl font-bold text-white tracking-tight leading-none filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
               {kmDone}
             </span>
-            <span className="text-[9.5px] uppercase tracking-wider text-[#E2C37A] mt-0.5 font-bold">km</span>
+            <span className="text-[9.5px] uppercase tracking-wider text-[#f1f1f1] mt-0.5 font-bold">km</span>
           </div>
         </div>
       </div>
@@ -175,7 +175,7 @@ const FreePerkBanner: React.FC<FreePerkBannerProps> = ({ userId }) => {
       <div className="mt-4 pt-1 relative z-10">
         <div className="w-full h-2.5 rounded-full bg-[#0d0d10] border-t border-black border-b border-white/10 overflow-hidden p-[1.5px] shadow-inner">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#946F1C] via-[#E2C167] to-[#FFF3D1] shadow-[0_0_14px_rgba(225,185,85,0.7)] relative transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-[#717171] via-[#efefef] to-[#ffffff] shadow-[0_0_14px_rgba(231, 231, 231, 0.7)] relative transition-all duration-500"
             style={{ width: `${Math.max(5, progressPct)}%` }}
           >
             <div className="absolute inset-x-0 top-0 h-[40%] bg-white/40 rounded-full" />

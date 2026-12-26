@@ -40,8 +40,8 @@ export default function NightSafetyBanner({
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, rgba(255,170,0,0.15), rgba(255,68,68,0.1))',
-      border: '1px solid rgba(255,170,0,0.3)',
+      background: 'linear-gradient(135deg, rgba(221, 221, 221, 0.15), rgba(255,68,68,0.1))',
+      border: '1px solid rgba(221, 221, 221, 0.3)',
       borderRadius: 16,
       padding: '16px 20px',
       marginBottom: 16,
@@ -55,7 +55,7 @@ export default function NightSafetyBanner({
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <span className="material-symbols-outlined" style={{ fontSize: 28 }}>dark_mode</span>
         <div>
-          <strong style={{ color: '#ffaa00', fontSize: 14, display: 'block' }}>Modo Nocturno Activo</strong>
+          <strong style={{ color: '#dddddd', fontSize: 14, display: 'block' }}>Modo Nocturno Activo</strong>
           <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>
             Recomendamos activar a segurança reforçada entre as 18h e as 5h.
           </span>
@@ -72,9 +72,9 @@ export default function NightSafetyBanner({
             width: '100%',
             padding: '12px 0',
             borderRadius: 12,
-            border: '1px solid rgba(255,170,0,0.4)',
-            background: 'rgba(255,170,0,0.15)',
-            color: '#ffaa00',
+            border: '1px solid rgba(221, 221, 221, 0.4)',
+            background: 'rgba(221, 221, 221, 0.15)',
+            color: '#dddddd',
             fontWeight: 700,
             fontSize: 12,
             cursor: 'pointer',

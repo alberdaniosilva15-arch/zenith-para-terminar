@@ -99,7 +99,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, activeTab, o
                   onClick={() => onTabChange(tab.id)}
                   className={`group flex items-center gap-3 px-3 py-2.5 cursor-pointer rounded-md transition-all duration-150 ${
                     isActive
-                      ? 'text-primary bg-primary/10 border-r-2 border-primary shadow-[0_0_15px_rgba(233,195,73,0.3)] rounded-r-none'
+                      ? 'text-primary bg-primary/10 border-r-2 border-primary shadow-[0_0_15px_rgba(239, 239, 239, 0.3)] rounded-r-none'
                       : 'text-on-surface-variant/60 hover:text-on-surface hover:bg-surface-variant/20 hover:text-primary'
                   }`}
                 >

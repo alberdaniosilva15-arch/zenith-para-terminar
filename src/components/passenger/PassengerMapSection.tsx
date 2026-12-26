@@ -105,7 +105,7 @@ const PassengerMapSection: React.FC<PassengerMapSectionProps> = ({
                     }).catch(() => {});
                   }
                 }}
-                className="w-8 h-8 rounded-xl bg-black/70 backdrop-blur-md border border-[#DCB354]/50 text-[#DCB354] flex items-center justify-center hover:bg-black/90 active:scale-95 transition shadow-lg cursor-pointer"
+                className="w-8 h-8 rounded-xl bg-black/70 backdrop-blur-md border border-[#e2e2e2]/50 text-[#e2e2e2] flex items-center justify-center hover:bg-black/90 active:scale-95 transition shadow-lg cursor-pointer"
                 title="A minha localização"
                 aria-label="A minha localização"
               >

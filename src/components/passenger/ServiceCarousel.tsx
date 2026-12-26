@@ -66,7 +66,7 @@ export default function ServiceCarousel({
           onClick={() => onOpenService(service.id)}
           className="zr-option"
           data-service-card
-          style={{ borderColor: 'rgba(230,195,100,0.3)', background: 'rgba(230,195,100,0.05)' }}
+          style={{ borderColor: 'rgba(241, 241, 241, 0.3)', background: 'rgba(241, 241, 241, 0.05)' }}
         >
           <strong style={{ color: 'var(--gold)' }}>{service.title}</strong>
           <span style={{ opacity: 0.8 }}>{service.subtitle}</span>

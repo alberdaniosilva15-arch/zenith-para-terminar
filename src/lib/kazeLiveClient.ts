@@ -49,7 +49,7 @@
 // por uma funcionalidade que a maioria das sessões nunca abre.
 import type { FunctionDeclaration, ToolListUnion, Type as GeminiSchemaType } from '@google/genai';
 import { geminiService } from '../services/geminiService';
-import { KAZE_APP_TOOLS, KAZE_AGENT_SYSTEM_PROMPT, blocoDeContexto } from '../services/kazeAppAgent';
+import { KAZE_APP_TOOLS, buildKazePrompt, toolsForRole, type KazeRideInfo, type KazeRole } from '../services/kazePrompt';
 import type { LatLng } from '../types';
 import { kazeDiag, kazeDiagContadores, kazeDiagFontes, kazeDiagNovoSessionId } from './kazeVoiceDiag';
 
@@ -195,6 +195,13 @@ export interface KazeLiveOptions {
   userDistrict?: string | null;
   userLocation?: LatLng | null;
   hasActiveRide?: boolean;
+  /** Papel do utilizador — o Kaze fala de forma diferente a passageiro/motorista. */
+  userRole?: string;
+  /** Caminho actual da app (ex.: '/', '/wallet'). */
+  currentScreen?: string;
+  /** Detalhes reais da corrida activa. */
+  ride?: KazeRideInfo | null;
+  pendingAction?: { type: string; title: string; summary?: string } | null;
   /** Nome da voz prebuilt do Gemini. Default: 'Aoede'. */
   voiceName?: string;
   /** Código ISO 639-1 para a síntese. Default: 'pt-PT'. */
@@ -330,6 +337,10 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
     userDistrict,
     userLocation,
     hasActiveRide,
+    userRole,
+    currentScreen,
+    ride,
+    pendingAction,
     voiceName = 'Aoede',
     languageCode = 'pt-PT',
     callbacks,
@@ -634,14 +645,32 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
   // OpenAI-compatible texto — enviem exactamente a mesma informação. Antes
   // estava duplicado aqui e nos outros dois, e um deles esquecia o bloco da
   // corrida activa.
-  const contextoReal = blocoDeContexto({ userName, userAddress, userDistrict, userLocation, hasActiveRide });
+  const role: KazeRole = (['passenger', 'driver', 'fleet_owner', 'admin'] as const).includes(
+    userRole as KazeRole,
+  )
+    ? (userRole as KazeRole)
+    : 'passenger';
+
+  const systemPrompt = buildKazePrompt({
+    surface: 'voice',
+    role,
+    userName: userName ?? null,
+    address: userAddress ?? null,
+    district: userDistrict ?? null,
+    coords: userLocation ?? null,
+    screen: currentScreen ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
+    hasActiveRide: !!hasActiveRide || !!ride,
+    ride: ride ?? null,
+    pendingAction: pendingAction ?? null,
+    nowIso: new Date().toISOString(),
+  });
 
   const conexao = ai.live.connect({
     model,
     config: {
       responseModalities: [Modality.AUDIO],
       systemInstruction: {
-        parts: [{ text: `${KAZE_AGENT_SYSTEM_PROMPT}${contextoReal}` }],
+        parts: [{ text: systemPrompt }],
       },
       speechConfig: {
         languageCode,
@@ -652,7 +681,7 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
       outputAudioTranscription: {},
       // Permite retomar a sessão depois do corte automático (~10 min).
       sessionResumption: {},
-      tools: toSdkTools(KAZE_APP_TOOLS),
+      tools: toSdkTools(toolsForRole(role)),
     },
     callbacks: {
       onopen: () => {

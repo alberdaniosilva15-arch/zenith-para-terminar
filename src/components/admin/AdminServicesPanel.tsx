@@ -194,7 +194,7 @@ export default function AdminServicesPanel() {
               <BarChart data={chartData}>
                 <XAxis dataKey="name" axisLine={false} tickLine={false} fontSize={10} tick={{ fill: '#CBD5E1', fontWeight: 800 }} />
                 <Tooltip />
-                <Bar dataKey="revenue" radius={[12, 12, 0, 0]} fill="#E6C364" />
+                <Bar dataKey="revenue" radius={[12, 12, 0, 0]} fill="#f1f1f1" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -260,7 +260,7 @@ export default function AdminServicesPanel() {
                       {booking.status}
                     </span>
                     {booking.notify_me && (
-                      <span className="rounded-full bg-[#E6C364]/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-[#E6C364]">
+                      <span className="rounded-full bg-[#f1f1f1]/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-[#f1f1f1]">
                         Notify me
                       </span>
                     )}

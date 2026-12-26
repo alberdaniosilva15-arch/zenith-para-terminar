@@ -126,8 +126,8 @@ const ContractCard: React.FC<ContractCardProps> = ({
       {/* Premium credit banner */}
       {(c.monthly_credit_kz ?? 0) > 0 && (
         <div style={{
-          background: 'linear-gradient(135deg, rgba(230,195,100,0.12), rgba(230,195,100,0.04))',
-          border: '1px solid rgba(230,195,100,0.2)',
+          background: 'linear-gradient(135deg, rgba(241, 241, 241, 0.12), rgba(241, 241, 241, 0.04))',
+          border: '1px solid rgba(241, 241, 241, 0.2)',
           borderRadius: 12,
           padding: '12px 16px',
           marginBottom: 16,
@@ -137,7 +137,7 @@ const ContractCard: React.FC<ContractCardProps> = ({
         }}>
           <div>
             <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)' }}>Saldo do Contrato</span>
-            <p style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#ffaa00', fontFamily: 'var(--font-heading)', fontStyle: 'italic' }}>
+            <p style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#dddddd', fontFamily: 'var(--font-heading)', fontStyle: 'italic' }}>
               {(c.credit_remaining_kz ?? 0).toLocaleString()} Kz
             </p>
           </div>

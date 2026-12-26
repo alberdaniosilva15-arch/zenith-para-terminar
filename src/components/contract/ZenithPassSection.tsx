@@ -87,7 +87,7 @@ const ZenithPassSection: React.FC<ZenithPassSectionProps> = ({ kmBonus, userId, 
       )}
 
       {/* Buy Card */}
-      <div className="zr-card" style={{ background: 'linear-gradient(135deg, rgba(230,195,100,0.08), rgba(230,195,100,0.02))' }}>
+      <div className="zr-card" style={{ background: 'linear-gradient(135deg, rgba(241, 241, 241, 0.08), rgba(241, 241, 241, 0.02))' }}>
         <div style={{ textAlign: 'center', marginBottom: 16 }}>
           <span className="material-symbols-outlined" style={{ fontSize: 48 }}>confirmation_number</span>
           <h3 className="zr-section-title" style={{ margin: '8px 0 4px' }}>Zenith Pass</h3>

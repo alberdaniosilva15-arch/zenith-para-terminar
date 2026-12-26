@@ -105,11 +105,11 @@ const PassengerQuickAccess: React.FC<PassengerQuickAccessProps> = ({
             <button
               key={tile.key}
               type="button"
-              className="liquid-glass-subcard rounded-2xl p-2.5 flex flex-col items-center text-center justify-between min-w-[110px] min-h-[114px] flex-shrink-0 transition duration-200 hover:border-[#DDB658]/50 active:scale-95 group cursor-pointer"
+              className="liquid-glass-subcard rounded-2xl p-2.5 flex flex-col items-center text-center justify-between min-w-[110px] min-h-[114px] flex-shrink-0 transition duration-200 hover:border-[#e5e5e5]/50 active:scale-95 group cursor-pointer"
               onClick={tile.onClick}
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#2E2514] to-[#12110E] border-t border-[rgba(255,245,210,0.5)] border-[#DCB354]/40 flex items-center justify-center mt-0.5 shadow-md shadow-black">
-                <span className="material-symbols-outlined text-[#F2D38A] text-[20px] group-hover:scale-110 transition" style={{ filter: 'drop-shadow(0 1px 3px rgba(210,165,50,0.5))' }}>{tile.icon}</span>
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#262626] to-[#111111] border-t border-[rgba(255, 255, 255, 0.5)] border-[#e2e2e2]/40 flex items-center justify-center mt-0.5 shadow-md shadow-black">
+                <span className="material-symbols-outlined text-[#ffffff] text-[20px] group-hover:scale-110 transition" style={{ filter: 'drop-shadow(0 1px 3px rgba(211, 211, 211, 0.5))' }}>{tile.icon}</span>
               </div>
               <div className="mt-1.5">
                 <p className="text-[11.5px] font-semibold text-white leading-tight">{tile.label}</p>

@@ -17,7 +17,7 @@ function createWhiteCarMarkerElement() {
   el.style.height = '48px';
   el.style.backgroundColor = '#FFFFFF';
   el.style.borderRadius = '50%';
-  el.style.border = '3px solid #E6C364';
+  el.style.border = '3px solid #f1f1f1';
   el.style.boxShadow = '0 0 20px rgba(255,255,255,0.5)';
   el.style.display = 'flex';
   el.style.alignItems = 'center';

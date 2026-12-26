@@ -99,7 +99,7 @@ const AddContractForm: React.FC<AddContractFormProps> = ({
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#D4AF37',
+                color: '#dbdbdb',
                 fontSize: '11px',
                 fontWeight: 600,
                 cursor: 'pointer',

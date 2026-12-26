@@ -43,9 +43,9 @@ export function useDriverHeatmap({ isOnline }: UseDriverHeatmapProps) {
       const dot = document.createElement('div');
       const isHot = ratio > 3;
       dot.style.cssText = `width:40px;height:40px;border-radius:50%;background:${
-        isHot ? 'rgba(239,68,68,0.3)' : 'rgba(249,115,22,0.3)'
+        isHot ? 'rgba(239,68,68,0.3)' : 'rgba(137, 137, 137, 0.3)'
       };border:1px solid ${
-        isHot ? 'rgba(239,68,68,0.8)' : 'rgba(249,115,22,0.8)'
+        isHot ? 'rgba(239,68,68,0.8)' : 'rgba(137, 137, 137, 0.8)'
       };display:flex;align-items:center;justify-content:center;animation:pulse 2s infinite;`;
       const icon = document.createElement('span');
       icon.style.cssText = 'font-size:8px;font-weight:bold;color:white;';

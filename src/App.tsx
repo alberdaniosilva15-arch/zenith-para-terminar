@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import FullPageSpinner from './components/FullPageSpinner';
-import ThemePour from './components/ThemePour';
 import { hasRecoveryType, sanitizeRedirectTarget } from './lib/authUtils';
 
 const Login = React.lazy(() => import('./components/Login'));
@@ -210,7 +209,6 @@ const App: React.FC = () => {
   return (
     <ThemeProvider>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <ThemePour />
         <Routes>
           <Route path="/track/:token" element={trackingScreen} />
           <Route path="/tracking/:token" element={trackingScreen} />

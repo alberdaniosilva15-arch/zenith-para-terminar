@@ -24,7 +24,7 @@ const IncomingRidePopup: React.FC<IncomingRidePopupProps> = ({
 
   if (isAuctionRide) {
     return (
-      <div className="bg-surface-container-low border-2 border-primary p-8 rounded-[3.5rem] shadow-[0_40px_100px_rgba(230,195,100,0.1)] animate-in slide-in-from-bottom-20 duration-500">
+      <div className="bg-surface-container-low border-2 border-primary p-8 rounded-[3.5rem] shadow-[0_40px_100px_rgba(241, 241, 241, 0.1)] animate-in slide-in-from-bottom-20 duration-500">
         <div className="flex items-center gap-3 mb-5">
           <span className="material-symbols-outlined" style={{fontSize:'inherit'}}>my_location</span>
           <div>

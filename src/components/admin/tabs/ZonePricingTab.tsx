@@ -454,7 +454,7 @@ export const ZonePricingTab: React.FC = () => {
   return (
     <div className="w-full h-full overflow-y-auto bg-[#0d0d0d] text-[#f0ede8] font-sans">
       <style>{`
-        .ze-root { --bg:#0d0d0d; --bg2:#141414; --bg3:#1c1c1c; --bg4:#242424; --text:#f0ede8; --text2:#888880; --text3:#555550; --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12); --green:#00e676; --green-dim:#0a3d1e; --green-mid:#00b85a; --red:#ff4444; --red-dim:#3d0a0a; --amber:#ffaa00; --amber-dim:#3d2800; --blue:#4488ff; --blue-dim:#0a1f3d; --accent:#00e676; }
+        .ze-root { --bg:#0d0d0d; --bg2:#141414; --bg3:#1c1c1c; --bg4:#242424; --text:#f0ede8; --text2:#878787; --text3:#555555; --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12); --green:#00e676; --green-dim:#0a3d1e; --green-mid:#00b85a; --red:#ff4444; --red-dim:#3d0a0a; --amber:#dddddd; --amber-dim:#2a2a2a; --blue:#4488ff; --blue-dim:#0a1f3d; --accent:#00e676; }
         .ze-header { padding:2rem 2rem 0; display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
         .ze-logo { font-family:'Syne',sans-serif; font-size:28px; font-weight:700; letter-spacing:-0.03em; }
         .ze-logo span { color:var(--accent); }
@@ -525,7 +525,7 @@ export const ZonePricingTab: React.FC = () => {
         .ze-tbl { width:100%; border-collapse:collapse; font-size:12px; }
         .ze-tbl th { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); text-align:left; padding:6px 8px; border-bottom:0.5px solid var(--border2); white-space:nowrap; }
         .ze-tbl td { padding:5px 8px; border-bottom:0.5px solid var(--border); color:var(--text2); white-space:nowrap; }
-        .ze-tbl tr.dirty td { background:rgba(255,170,0,.07); }
+        .ze-tbl tr.dirty td { background:rgba(221, 221, 221, .07); }
         .ze-tbl tr.off td { opacity:.45; }
         .ze-num { width:88px; background:var(--bg3); border:0.5px solid var(--border2); border-radius:5px; color:var(--text); font-family:'DM Mono',monospace; font-size:12px; padding:4px 6px; }
         .ze-num:focus { outline:none; border-color:var(--accent); }
@@ -548,7 +548,7 @@ export const ZonePricingTab: React.FC = () => {
         .ze-insight { background:var(--green-dim); border:0.5px solid rgba(0,230,118,.15); border-radius:8px; padding:12px 14px; margin-bottom:10px; }
         .ze-insight-title { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--green); margin-bottom:6px; }
         .ze-insight-body { font-size:12px; color:rgba(240,237,232,.7); line-height:1.7; }
-        .ze-warn { background:var(--amber-dim); border:0.5px solid rgba(255,170,0,.15); }
+        .ze-warn { background:var(--amber-dim); border:0.5px solid rgba(221, 221, 221, .15); }
         .ze-warn .ze-insight-title { color:var(--amber); }
         .ze-danger { background:var(--red-dim); border:0.5px solid rgba(255,68,68,.15); }
         .ze-danger .ze-insight-title { color:var(--red); }
@@ -722,7 +722,7 @@ export const ZonePricingTab: React.FC = () => {
                   <div className="ze-nego-bar">
                     <div className="ze-nego-zone" style={{ width: `${rW}%`, background: 'rgba(255,68,68,.2)', color: '#ff8080' }}>-{negoMin}%</div>
                     <div className="ze-nego-zone" style={{ width: `${gW}%`, background: 'rgba(0,230,118,.15)', color: 'var(--green)' }}>zona aceite</div>
-                    <div className="ze-nego-zone" style={{ width: `${aW}%`, background: 'rgba(255,170,0,.2)', color: 'var(--amber)' }}>+{negoMax}%</div>
+                    <div className="ze-nego-zone" style={{ width: `${aW}%`, background: 'rgba(221, 221, 221, .2)', color: 'var(--amber)' }}>+{negoMax}%</div>
                   </div>
                   <div className="ze-grid3">
                     <div className="ze-metric"><div className="ze-metric-label">Mín. aceite</div><div className="ze-metric-val red">{fmt(fare * (1 - negoMin/100))} Kz</div></div>
@@ -817,9 +817,9 @@ export const ZonePricingTab: React.FC = () => {
                       ].map(([name, b, z, h], i) => (
                         <tr key={i} style={{borderBottom: '0.5px solid var(--border)'}}>
                           <td style={{padding: '6px 8px', color: 'var(--text2)'}}>{name as string}</td>
-                          <td style={{textAlign: 'center', padding: '6px 8px', color: b ? '#00e676' : '#555550'}}>{b ? '✓' : '—'}</td>
-                          <td style={{textAlign: 'center', padding: '6px 8px', color: z ? '#00e676' : '#555550'}}>{z ? '✓' : '—'}</td>
-                          <td style={{textAlign: 'center', padding: '6px 8px', color: h ? '#ffaa00' : '#555550'}}>{h ? '✓' : '—'}</td>
+                          <td style={{textAlign: 'center', padding: '6px 8px', color: b ? '#00e676' : '#555555'}}>{b ? '✓' : '—'}</td>
+                          <td style={{textAlign: 'center', padding: '6px 8px', color: z ? '#00e676' : '#555555'}}>{z ? '✓' : '—'}</td>
+                          <td style={{textAlign: 'center', padding: '6px 8px', color: h ? '#dddddd' : '#555555'}}>{h ? '✓' : '—'}</td>
                         </tr>
                       ))}
                     </tbody>

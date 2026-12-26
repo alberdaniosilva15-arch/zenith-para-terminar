@@ -529,9 +529,9 @@ const DriverHome: React.FC<DriverHomeProps> = ({
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <div className="liquid-glass-subcard px-2.5 py-1 rounded-full flex items-center gap-1 border border-[#DCB354]/30 shadow-md">
-            <span className="material-symbols-outlined text-[14px] text-[#F5DE9E]">star</span>
-            <span className="text-xs font-bold text-[#F5DE9E]">5.0</span>
+          <div className="liquid-glass-subcard px-2.5 py-1 rounded-full flex items-center gap-1 border border-[#e2e2e2]/30 shadow-md">
+            <span className="material-symbols-outlined text-[14px] text-[#ffffff]">star</span>
+            <span className="text-xs font-bold text-[#ffffff]">5.0</span>
           </div>
           <div
             className={`px-3 py-1 rounded-full flex items-center gap-1.5 text-xs font-black transition-all ${
@@ -543,7 +543,7 @@ const DriverHome: React.FC<DriverHomeProps> = ({
             <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-neutral-500'}`} />
             <span>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-b from-[#DCB354] to-[#926715] text-black font-black flex items-center justify-center text-xs shadow-md border border-[#FBE096]/50">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-b from-[#e2e2e2] to-[#6a6a6a] text-black font-black flex items-center justify-center text-xs shadow-md border border-[#ffffff]/50">
             {(profile?.name || 'D').charAt(0).toUpperCase()}
           </div>
         </div>
@@ -570,7 +570,7 @@ const DriverHome: React.FC<DriverHomeProps> = ({
 
             <div className="liquid-glass-subcard px-3 py-2 rounded-2xl text-right border border-white/10">
               <span className="text-[8.5px] uppercase tracking-wider text-neutral-400 block font-semibold">Estimativa Diária</span>
-              <span className="text-xs font-black text-[#F5DE9E]">
+              <span className="text-xs font-black text-[#ffffff]">
                 ~{simulation ? simulation.dailyEstimateKz.toLocaleString('pt-AO') : '24.500'} Kz
               </span>
             </div>
@@ -582,7 +582,7 @@ const DriverHome: React.FC<DriverHomeProps> = ({
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5">
                 <span>🎯</span> Meta Diária (25.000 Kz)
               </span>
-              <span className="font-black text-[#F5DE9E]">
+              <span className="font-black text-[#ffffff]">
                 {Math.min(100, Math.round((todayEarnings / 25000) * 100))}%
               </span>
             </div>
@@ -591,8 +591,8 @@ const DriverHome: React.FC<DriverHomeProps> = ({
                 className="h-full rounded-full transition-all duration-500"
                 style={{
                   width: `${Math.min(100, Math.round((todayEarnings / 25000) * 100))}%`,
-                  background: 'linear-gradient(90deg, #DCB354 0%, #4ade80 100%)',
-                  boxShadow: '0 0 10px rgba(220, 179, 84, 0.4)',
+                  background: 'linear-gradient(90deg, #e2e2e2 0%, #4ade80 100%)',
+                  boxShadow: '0 0 10px rgba(226, 226, 226, 0.4)',
                 }}
               />
             </div>
@@ -601,7 +601,7 @@ const DriverHome: React.FC<DriverHomeProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/wallet')}
-                className="text-[#F5DE9E] hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                className="text-[#ffffff] hover:underline font-bold flex items-center gap-1 cursor-pointer"
               >
                 Ver Carteira e Extrato →
               </button>

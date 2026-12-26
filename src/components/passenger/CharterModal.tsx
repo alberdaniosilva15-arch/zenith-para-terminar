@@ -90,14 +90,14 @@ export default function CharterModal({
       <div
         className="mx-auto flex h-full w-full max-w-xl flex-col overflow-hidden rounded-[2.5rem] border"
         style={{
-          background: 'linear-gradient(180deg, #0A0A0A 0%, #140f02 100%)',
-          borderColor: 'rgba(230,195,100,0.2)',
+          background: 'linear-gradient(180deg, #0A0A0A 0%, #0f0f0f 100%)',
+          borderColor: 'rgba(241, 241, 241, 0.2)',
           boxShadow: '0 30px 60px rgba(0,0,0,0.5)',
         }}
       >
         <div className="flex items-start justify-between border-b border-white/10 p-6 text-white">
           <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.22em] text-[#E6C364]/75">Marketplace premium</p>
+            <p className="text-[9px] font-black uppercase tracking-[0.22em] text-[#f1f1f1]/75">Marketplace premium</p>
             <h2 className="mt-2 text-xl font-black">Fretamento Zenith</h2>
             <p className="mt-1 text-[11px] font-bold text-white/60">
               Comeca como marketplace. Capturamos a tua rota agora e alinhamos a operacao com parceiros.
@@ -143,7 +143,7 @@ export default function CharterModal({
               type="datetime-local"
               value={scheduledAt}
               onChange={(event) => setScheduledAt(event.target.value)}
-              className="w-full rounded-[1.5rem] border border-white/10 bg-surface-container px-4 py-4 text-sm outline-none focus:border-[#E6C364]/40"
+              className="w-full rounded-[1.5rem] border border-white/10 bg-surface-container px-4 py-4 text-sm outline-none focus:border-[#f1f1f1]/40"
             />
           </section>
 
@@ -153,7 +153,7 @@ export default function CharterModal({
               value={routeDescription}
               onChange={(event) => setRouteDescription(event.target.value)}
               placeholder="Pickup, paragens intermédias e destino final. Uma paragem por linha."
-              className="min-h-[120px] w-full rounded-[1.75rem] border border-white/10 bg-surface-container px-4 py-4 text-sm outline-none focus:border-[#E6C364]/40"
+              className="min-h-[120px] w-full rounded-[1.75rem] border border-white/10 bg-surface-container px-4 py-4 text-sm outline-none focus:border-[#f1f1f1]/40"
             />
             <label className="flex items-center justify-between rounded-[1.5rem] border border-white/10 bg-surface-container px-4 py-4">
               <div>
@@ -163,7 +163,7 @@ export default function CharterModal({
               <button
                 type="button"
                 onClick={() => setReturnTrip((value) => !value)}
-                className={`h-8 w-14 rounded-full transition-all ${returnTrip ? 'bg-[#E6C364]' : 'bg-surface-2'}`}
+                className={`h-8 w-14 rounded-full transition-all ${returnTrip ? 'bg-[#f1f1f1]' : 'bg-surface-2'}`}
               >
                 <span
                   className={`block h-6 w-6 rounded-full bg-white transition-all ${returnTrip ? 'translate-x-7' : 'translate-x-1'}`}
@@ -174,8 +174,8 @@ export default function CharterModal({
 
           <section className="space-y-3">
             <SectionTitle title="5. Estimativa" />
-            <div className="rounded-[2rem] border border-[#E6C364]/20 bg-[#111111] p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#E6C364]/70">Estimativa de orçamento</p>
+            <div className="rounded-[2rem] border border-[#f1f1f1]/20 bg-[#111111] p-4">
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#f1f1f1]/70">Estimativa de orçamento</p>
               <div className="mt-3 space-y-2 text-sm font-bold text-white/75">
                 <p>Evento: {eventType}</p>
                 <p>Capacidade: {capacity} pessoas</p>
@@ -184,11 +184,11 @@ export default function CharterModal({
               <div className="mt-4 flex items-end justify-between">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Preço estimado</p>
-                  <p className="text-3xl font-black text-[#E6C364]">
+                  <p className="text-3xl font-black text-[#f1f1f1]">
                     {quote === null ? 'Indisponível' : `${Math.round(quote).toLocaleString('pt-AO')} Kz`}
                   </p>
                 </div>
-                <div className="rounded-full bg-[#E6C364]/15 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#E6C364]">
+                <div className="rounded-full bg-[#f1f1f1]/15 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#f1f1f1]">
                   Notificar-me
                 </div>
               </div>
@@ -199,7 +199,7 @@ export default function CharterModal({
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="Notas especiais, acessos, horário de embarque, perfil dos passageiros..."
-            className="min-h-[110px] w-full rounded-[1.75rem] border border-white/10 bg-surface-container px-4 py-4 text-sm outline-none focus:border-[#E6C364]/40"
+            className="min-h-[110px] w-full rounded-[1.75rem] border border-white/10 bg-surface-container px-4 py-4 text-sm outline-none focus:border-[#f1f1f1]/40"
           />
         </div>
 
@@ -209,8 +209,8 @@ export default function CharterModal({
             disabled={loading || !!success || quote === null}
             className="w-full rounded-[2rem] py-4 text-sm font-black uppercase tracking-[0.18em] text-black transition-all disabled:opacity-50"
             style={{
-              background: 'linear-gradient(135deg, #E6C364, #C9A84C)',
-              boxShadow: '0 20px 50px rgba(230,195,100,0.25)',
+              background: 'linear-gradient(135deg, #f1f1f1, #d5d5d5)',
+              boxShadow: '0 20px 50px rgba(241, 241, 241, 0.25)',
             }}
           >
             {loading ? 'A registar interesse...' : success ? 'Interesse registado' : quote === null ? 'Serviço Indisponível' : 'Solicitar orçamento'}
@@ -239,7 +239,7 @@ function OptionCard({
     <button
       onClick={onClick}
       className={`rounded-[1.5rem] border px-4 py-4 text-left text-sm font-black transition-all ${
-        active ? 'border-[#E6C364]/35 bg-[#E6C364]/10 text-[#E6C364]' : 'border-white/10 bg-surface-container text-white'
+        active ? 'border-[#f1f1f1]/35 bg-[#f1f1f1]/10 text-[#f1f1f1]' : 'border-white/10 bg-surface-container text-white'
       }`}
     >
       {children}

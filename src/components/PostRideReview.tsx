@@ -15,7 +15,7 @@ type ReviewStep = 'loading' | 'opening' | 'rating' | 'comment' | 'price_feedback
 type PriceRating = 'too_cheap' | 'fair' | 'expensive' | 'too_expensive';
 const PRICE_OPTIONS: { value: PriceRating; label: string; emoji: string; color: string }[] = [
   { value: 'too_cheap',     label: 'Muito barato',  emoji: '😊', color: 'rgba(34,197,94,0.1)' },
-  { value: 'fair',           label: 'Preço justo',   emoji: '👍', color: 'rgba(230,195,100,0.1)' },
+  { value: 'fair',           label: 'Preço justo',   emoji: '👍', color: 'rgba(241, 241, 241, 0.1)' },
   { value: 'expensive',      label: 'Um pouco caro', emoji: '😐', color: 'rgba(245,158,11,0.1)' },
   { value: 'too_expensive',  label: 'Muito caro',    emoji: '😤', color: 'rgba(239,68,68,0.1)' },
 ];
@@ -215,14 +215,14 @@ const PostRideReview: React.FC<PostRideReviewProps> = ({ postRide, onSubmit, onD
         {/* Kaze Area */}
         <div style={{ padding: '24px 20px 20px', backgroundColor: 'var(--surface-2)', borderBottom: '1px solid var(--line)' }}>
           <div className="zr-inline" style={{ gap: '14px', marginBottom: '16px' }}>
-            <div className="zr-avatar zr-avatar--lg" style={{ backgroundColor: 'rgba(230,195,100,0.1)', color: 'var(--gold)', border: '1px solid var(--line)' }}>K</div>
+            <div className="zr-avatar zr-avatar--lg" style={{ backgroundColor: 'rgba(241, 241, 241, 0.1)', color: 'var(--gold)', border: '1px solid var(--line)' }}>K</div>
             <div>
               <p className="zr-kicker" style={{ color: 'var(--gold)' }}>Kaze IA</p>
               <p className="zr-copy">Avaliação da corrida</p>
             </div>
           </div>
           
-          <div style={{ backgroundColor: 'rgba(230,195,100,0.05)', padding: '16px', borderRadius: '16px' }}>
+          <div style={{ backgroundColor: 'rgba(241, 241, 241, 0.05)', padding: '16px', borderRadius: '16px' }}>
             {step === 'loading' ? (
               <div className="zr-loading-dots">
                 <span></span><span></span><span></span>

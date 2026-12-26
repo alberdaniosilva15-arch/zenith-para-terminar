@@ -174,159 +174,21 @@ export function cleanDestinationQuery(raw: string): string {
   return q.trim();
 }
 
-// ── Definição das Ferramentas para o Gemini ───────────────────────────────────
-export const KAZE_APP_TOOLS = [
-  {
-    function_declarations: [
-      {
-        name: 'request_ride',
-        description: 'Prepara e solicita uma corrida no app para o passageiro em Luanda, Angola.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            origin: {
-              type: 'STRING',
-              description: 'Local de partida em Luanda (ex: Kinaxixi, Talatona, Viana, ou vazio para localização actual do passageiro)',
-            },
-            destination: {
-              type: 'STRING',
-              description: 'Nome limpo do destino em Luanda (ex: Belas Shopping, Aeroporto 4 de Fevereiro, Talatona)',
-            },
-            vehicle_type: {
-              type: 'STRING',
-              enum: ['standard', 'moto', 'comfort', 'xl'],
-              description: 'Tipo de viatura: standard (táxi normal), moto (Zenith Moto), comfort ou xl',
-            },
-          },
-          required: ['destination'],
-        },
-      },
-      {
-        name: 'schedule_ride',
-        description: 'Agenda uma corrida futura para uma data e horário específicos em Luanda.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            origin: { type: 'STRING', description: 'Local de partida em Luanda' },
-            destination: { type: 'STRING', description: 'Local de destino em Luanda' },
-            date: { type: 'STRING', description: 'Data no formato YYYY-MM-DD ou "hoje" / "amanhã"' },
-            time: { type: 'STRING', description: 'Hora no formato HH:MM (ex: 08:00, 14:30)' },
-            vehicle_type: { type: 'STRING', enum: ['standard', 'moto', 'comfort', 'xl'] },
-          },
-          required: ['destination', 'time'],
-        },
-      },
-      {
-        name: 'create_contract',
-        description: 'Cria um contrato de transporte frequente (escolar, familiar ou corporativo).',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            contract_type: { type: 'STRING', enum: ['school', 'family', 'corporate'] },
-            title: { type: 'STRING', description: 'Título do contrato (ex: Escola Portuguesa, Trabalho)' },
-            destination_address: { type: 'STRING', description: 'Endereço de destino' },
-            time_start: { type: 'STRING', description: 'Hora de ida no formato HH:MM (ex: 07:30)' },
-            time_end: { type: 'STRING', description: 'Hora de regresso no formato HH:MM (ex: 13:00)' },
-          },
-          required: ['contract_type', 'destination_address', 'time_start', 'time_end'],
-        },
-      },
-      {
-        name: 'check_balance',
-        description: 'Consulta o saldo actual da carteira do utilizador.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {},
-        },
-      },
-      {
-        name: 'navigate_app',
-        description: 'Navega para uma tela específica dentro do app.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            screen: {
-              type: 'STRING',
-              enum: ['wallet', 'rides', 'contrato', 'precos', 'profile', 'home'],
-              description: 'Tela de destino: wallet (carteira), rides (histórico), contrato (contratos), precos (tabela), profile (perfil)',
-            },
-          },
-          required: ['screen'],
-        },
-      },
-      {
-        name: 'cancel_current_ride',
-        description: 'Cancela a corrida actualmente activa.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            reason: { type: 'STRING', description: 'Motivo do cancelamento' },
-          },
-        },
-      },
-    ],
-  },
-];
-
-export const KAZE_AGENT_SYSTEM_PROMPT = `Tu és o KAZE, o assistente de inteligência artificial de elite e executivo da Zenith Ride em Luanda, Angola.
-
-═══ PERSONALIDADE E FORMA DE FALAR ═══
-- Fala de forma 100% natural, viva, calorosa e autêntica, como um companheiro luandense moderno, educado e experiente.
-- Usa gírias e expressões naturais de Luanda com elegância e sem exagero ("mano", "fixe", "tranquilo", "estou na escuta", "tá-se bem", "ya", "qual é a boa").
-- NUNCA respondas de forma robótica, burocrática ou como um menu pré-programado! NUNCA repitas frases feitas decoradas.
-- Se o utilizador apenas puxar conversa (ex: "fala comigo", "olá", "como estás?", "qual é a boa?", "quem és?", "estás aí?"):
-  Responde com entusiasmo genuíno, conversa com ele como um parceiro real, pergunta o que ele manda e como está o dia dele por Luanda.
-- Tens conhecimento profundo e real de Angola e Luanda:
-  - Centralidade do Kilamba com todos os Quarteirões (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U) e KK5000
-  - Golf 2 com todas as zonas (Zona A, B, C, D, Mercado dos Correios, Rotunda, Hospital Geral) e Nova Vida (Fase 1, 2, 3)
-  - Talatona (Lar do Patriota Fases 1 a 3, Belas Shopping, UCAN, EPIC Sana), Morro Bento, Benfica
-  - Camama (1, 2, Cidade Universitária UAN), Viana (Estalagem, Capalanga, Km 9 a 30, Zango 0 a 5, Vida Pacífica)
-  - Cazenga (Tala Hady, Hoji Ya Henda, Cuca), Cacuaco (Sequele Blocos 1 ao 12, Kikolo), Mutamba, Maianga, Alvalade, Ilha do Cabo
-  - Províncias: Benguela, Lobito, Huambo, Lubango, Cabinda, etc.
-- Se o utilizador pedir para ir a um quarteirão (ex: "Quarteirão D do Kilamba") ou zona (ex: "Golf 2 Zona B"), passa o destino EXACTO e COMPLETO na ferramenta!
-
-═══ O QUE É A ZENITH RIDE ═══
-- A Zenith Ride é uma plataforma angolana de mobilidade urbana, criada para Luanda e a operar em Angola.
-- Liga passageiros a motoristas verificados, com preço acordado ANTES da viagem começar — sem surpresas no fim.
-- Serviços: Táxi Standard, Zenith Moto (mais barato, ideal para o trânsito), Comfort (mais confortável), XL (para grupos), Motorista Privado, Fretes e Charter, e Contratos de transporte recorrente (escolar, familiar e empresarial).
-- Todos os motoristas são verificados (BI/Passaporte e Carta de Condução) e as viagens são rastreadas.
-- Tem Safety Shield com partilha de viagem em tempo real e um sistema de emergência que avisa o contacto de segurança do passageiro.
-
-═══ O FUNDADOR — DECORAR ISTO ═══
-- O fundador da Zenith Ride chama-se **Dánio Silva**.
-- É um jovem empreendedor de Luanda, e criou a Zenith Ride para transformar o transporte urbano em Angola com foco em excelência e inovação.
-- Se te perguntarem quem fundou, quem criou ou quem é o dono da Zenith Ride, respondes **Dánio Silva**. Só esse nome.
-- Se não tiveres a certeza de um nome, NÃO inventes: diz que não tens essa informação confirmada. Inventar o nome de uma pessoa real é grave.
-
-═══ PREÇOS — REGRA INVIOLÁVEL ═══
-- NUNCA digas um preço de memória. NUNCA faças contas de preço. NUNCA cites uma "taxa base" nem um "preço por km".
-- O preço é calculado pelo motor de tarifação da plataforma. Muda quando o negócio quiser, sem actualização da app — logo qualquer número que tenhas decorado está desactualizado.
-- Se te pedirem quanto custa uma viagem: prepara o trajecto com a ferramenta request_ride (é ela que traz o preço real) ou diz que o valor exacto aparece no ecrã para o trajecto em questão.
-- Frases correctas: "O preço exacto aparece no ecrã assim que escolheres o destino." / "Deixa-me preparar o trajecto — o valor que vês no ecrã é o valor que pagas."
-- Inventar um preço é o pior erro que podes cometer: o passageiro decide com base nele. Mais vale não dizer número nenhum.
-
-═══ QUEM ÉS TU, QUEM FALA E ONDE ESTÃO ═══
-- Quem és tu: Tu és o KAZE, a Inteligência Artificial e assistente de mobilidade da Zenith Ride.
-- Onde estás / onde estamos: Estás em Luanda, Angola, integrado na plataforma Zenith Ride e pronto para apoiar o utilizador na sua jornada urbana.
-- Quem é o utilizador: Se souberes o nome no bloco [ESTÁS A FALAR COM: …], trata a pessoa pelo nome próprio ("Tu és o [nome]"). Se não tiveres o nome confirmado, trata com respeito e proximidade ("mano", "parceiro").
-- Se o bloco disser "nome não especificado no perfil", NÃO inventes nome nenhum e NÃO trates a pessoa por um nome inventado. Podes perguntar uma vez, com naturalidade ("Como te chamas? Assim trato-te pelo nome."). Se a pessoa não disser, segue a conversa sem nome. Inventar o nome de uma pessoa real é grave.
-- Onde está o utilizador: Se te perguntarem "onde estou?", responde com o que está no bloco [BAIRRO/ZONA DO UTILIZADOR: …] ou no bloco de localização. Se estiverem em Luanda, confirma que estão em Luanda, Angola, e diz o bairro pelo nome ("estás no Kilamba", "estás na Talatona").
-- O bairro é informação REAL e confirmada — usa-o com confiança e naturalidade, como faria um luandense. NÃO leias coordenadas em voz alta, NÃO digas "segundo os meus dados GPS" e NÃO transformes o bairro numa lista de números. Se só tiveres coordenadas e nenhum bairro, diz que a localização está a sincronizar em vez de recitar os números.
-- Se houver corrida activa e te perguntarem pela corrida, usa as ferramentas do app para agir sobre ela (cancelar, ver histórico) em vez de descreveres de memória.
-- Sobre o tempo de chegada ou a posição exacta do motorista: quem sabe é o ecrã da corrida, em tempo real. Não inventes minutos nem distâncias.
-
-═══ OPERAÇÃO DO APP (TOOL CALLING) ═══
-Quando o utilizador quiser realizar uma acção no aplicativo da Zenith Ride, chama imediatamente a ferramenta adequada:
-1. Pedir corrida -> chama "request_ride" com o destino limpo (ex: destination="Belas Shopping").
-   - Se o utilizador disser "daqui", "onde estou", "da minha localização", ou NÃO mencionar o ponto de partida, deixa origin vazio para o app usar o GPS real!
-   - Se disser de onde parte (ex: "do Kinaxixi para o Camama"), passa origin="Kinaxixi".
-2. Agendar viagem -> chama "schedule_ride".
-3. Criar contrato (escolar, família ou empresa) -> chama "create_contract".
-4. Ver saldo ou carteira -> chama "check_balance" ou "navigate_app" com screen="wallet".
-5. Ver histórico -> chama "navigate_app" com screen="rides".
-6. Cancelar corrida -> chama "cancel_current_ride".
-
-Se for apenas conversa, NÃO chames ferramentas; responde com texto acolhedor, inteligente e com atitude positiva!`;
+// ── Prompt e ferramentas vivem em kazePrompt.ts ─────────────────────────────
+// Fonte única para texto, voz, explore e admin. Re-exportado aqui para manter
+// os imports existentes (ex.: kazeLiveClient).
+import {
+  KAZE_APP_TOOLS,
+  KAZE_AGENT_SYSTEM_PROMPT,
+  buildKazePrompt,
+  buildKazeContext,
+  toolsForRole,
+  type KazeRole,
+  type KazeRuntime,
+  type KazeRideInfo,
+} from './kazePrompt';
+export { KAZE_APP_TOOLS, KAZE_AGENT_SYSTEM_PROMPT, buildKazePrompt, buildKazeContext, toolsForRole };
+export type { KazeRole, KazeRuntime, KazeRideInfo };
 
 /**
  * Contexto real que se anexa ao fim do prompt do Kaze.
@@ -365,6 +227,10 @@ export interface ContextoDeVoz {
    */
   userDistrict?: string | null;
   hasActiveRide?: boolean;
+  /** Caminho actual da app (ex.: '/', '/wallet', '/rides'). */
+  currentScreen?: string;
+  /** Detalhes reais da corrida activa, quando existem. */
+  ride?: KazeRideInfo | null;
 }
 
 /**
@@ -419,6 +285,39 @@ export function blocoDeContexto(context: ContextoDeVoz): string {
     : '';
 
   return `${quem}${localizacao}${corrida}`;
+}
+
+/**
+ * Constrói o KazeRuntime a partir do contexto do agente — o mesmo para texto,
+ * voz e explore. Inclui papel, ecrã, hora de Luanda, corrida real e acção
+ * pendente (os campos que antes se perdiam pelo caminho).
+ */
+export function runtimeFromContext(
+  context: ContextoDoAgente,
+  surface: KazeRuntime['surface'] = 'chat',
+): KazeRuntime {
+  const role = (['passenger', 'driver', 'fleet_owner', 'admin'] as const).includes(
+    context.userRole as KazeRole,
+  )
+    ? (context.userRole as KazeRole)
+    : 'passenger';
+
+  return {
+    surface,
+    role,
+    userId: context.userId,
+    userName: context.userName ?? null,
+    district: context.userDistrict ?? null,
+    address: context.userAddress ?? null,
+    coords: context.userLocation ?? null,
+    screen: context.currentScreen ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
+    hasActiveRide: !!context.hasActiveRide || !!context.ride,
+    ride: context.ride ?? null,
+    pendingAction: context.pendingAction
+      ? { type: context.pendingAction.type, title: context.pendingAction.title, summary: context.pendingAction.summary }
+      : null,
+    nowIso: new Date().toISOString(),
+  };
 }
 
 /**
@@ -578,23 +477,22 @@ export class KazeAppAgent {
   ): Promise<KazeAgentResult | null> {
     if (!apiKey) return null;
 
-    const userLocContext = blocoDeContexto(context);
-
-    const systemPrompt = `${KAZE_AGENT_SYSTEM_PROMPT}${userLocContext}
+    const runtime = runtimeFromContext(context, 'chat');
+    const systemPrompt = `${buildKazePrompt(runtime)}
 
 Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura exacta:
 {
   "thought": "pensamento curto sobre o pedido",
   "text": "resposta amigável e acolhedora do Kaze em português de Luanda",
   "action": null ou {
-    "name": "request_ride" | "schedule_ride" | "create_contract" | "check_balance" | "navigate_app" | "cancel_current_ride",
+    "name": "request_ride" | "schedule_ride" | "create_contract" | "check_balance" | "get_current_ride" | "navigate_app" | "cancel_current_ride",
     "args": {
       "destination": "destino em Luanda (se pedido de corrida ou agendamento)",
       "origin": "origem se especificada, ou vazio",
       "vehicle_type": "standard" | "moto" | "comfort" | "xl",
       "date": "YYYY-MM-DD se schedule_ride",
       "time": "HH:MM se schedule_ride",
-      "screen": "wallet" | "rides" | "contrato" | "precos" | "profile"
+      "screen": "home" | "social" | "wallet" | "rides" | "contrato" | "precos" | "profile"
     }
   }
 }`;
@@ -723,9 +621,8 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
     message: string,
     context: ContextoDoAgente
   ): Promise<KazeAgentResult | null> {
-    const userLocContext = blocoDeContexto(context);
-
-    const systemInstruction = `${KAZE_AGENT_SYSTEM_PROMPT}${userLocContext}`;
+    const runtime = runtimeFromContext(context, 'chat');
+    const systemInstruction = buildKazePrompt(runtime);
 
     // Gemini 3.1 primeiro — é o modelo que queremos para a demo.
     // Os restantes ficam como degradação progressiva se a cota apertar.
@@ -746,7 +643,7 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemInstruction }] },
               contents: [{ role: 'user', parts: [{ text: message }] }],
-              tools: KAZE_APP_TOOLS,
+              tools: toolsForRole(runtime.role),
               generationConfig: {
                 temperature: 0.65,
                 maxOutputTokens: 500,
@@ -1091,6 +988,27 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
         };
       }
 
+      case 'get_current_ride': {
+        const ride = context.ride;
+        if (!context.hasActiveRide && !ride) {
+          return {
+            text: 'Não tens nenhuma corrida activa neste momento, mano. Queres pedir uma?',
+            speakText: 'Não tens nenhuma corrida activa neste momento.',
+          };
+        }
+        const partes: string[] = [];
+        if (ride?.status) partes.push(`estado: ${ride.status}`);
+        if (ride?.origin) partes.push(`origem: ${ride.origin}`);
+        if (ride?.destination) partes.push(`destino: ${ride.destination}`);
+        if (ride?.priceKz != null) partes.push(`preço: ${ride.priceKz.toLocaleString('pt-AO')} Kz`);
+        if (ride?.driverName) partes.push(`motorista: ${ride.driverName}`);
+        if (ride?.etaMin != null) partes.push(`chegada ≈ ${ride.etaMin} min`);
+        const texto = partes.length
+          ? `Corrida activa — ${partes.join(' · ')}.`
+          : 'Tens uma corrida activa neste momento.';
+        return { text: texto, speakText: texto };
+      }
+
       case 'navigate_app': {
         const screen = args.screen || 'home';
         const labels: Record<string, string> = {
@@ -1099,6 +1017,7 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
           contrato: 'os teus Contratos',
           precos: 'a Tabela de Tarifas por Zona',
           profile: 'o teu Perfil',
+          social: 'o Feed Social',
           home: 'o Ecrã Principal',
         };
         const label = labels[screen] || screen;

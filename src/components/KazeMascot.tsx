@@ -107,6 +107,7 @@ const KAZE_LIVE_TOOL_LABELS: Record<string, string> = {
   schedule_ride:       'agendamento de viagem',
   create_contract:     'criação de contrato',
   check_balance:       'consulta de saldo',
+  get_current_ride:    'estado da corrida',
   navigate_app:        'navegação no app',
   cancel_current_ride: 'cancelamento de corrida',
 };
@@ -456,6 +457,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
               contrato: '/contrato',
               precos:   '/precos',
               profile:  '/profile',
+              social:   '/social',
               home:     '/',
             };
             const target = screenMap[action.data.screen] || `/${action.data.screen}`;
@@ -575,6 +577,8 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           userAddress: effectiveAddress || undefined,
           userDistrict: effectiveDistrict,
           hasActiveRide: rideStatus !== RideStatus.IDLE,
+          ride: rideStatus !== RideStatus.IDLE ? { status: rideStatus } : null,
+          currentScreen: typeof window !== 'undefined' ? window.location.pathname : '/',
           pendingAction,
         });
 
@@ -1069,6 +1073,9 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       userDistrict ||
       (effectiveCoords ? mapService.districtFromCoords(effectiveCoords) : null);
 
+    const currentScreen = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const rideInfo = rideStatus !== RideStatus.IDLE ? { status: rideStatus } : null;
+
     const toolContext = {
       userId,
       userRole: role,
@@ -1077,6 +1084,9 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       userAddress: effectiveAddress,
       userDistrict: districtVoz,
       hasActiveRide: rideStatus !== RideStatus.IDLE,
+      ride: rideInfo,
+      currentScreen,
+      pendingAction: pendingActionRef.current,
     };
 
     try {
@@ -1087,6 +1097,10 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
         userDistrict: districtVoz,
         userLocation: effectiveCoords,
         hasActiveRide: rideStatus !== RideStatus.IDLE,
+        userRole: role,
+        currentScreen,
+        ride: rideInfo,
+        pendingAction: pendingActionRef.current,
         voiceName: 'Aoede',
         languageCode: 'pt-PT',
         callbacks: {
@@ -1319,7 +1333,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
               da classe de página. Sem ele o cabeçalho descia ~65px, caía por
               cima da barra de tabs e o ✕ (z-index 10) engolia o clique na tab
               "Voz Ao Vivo" — tocar na tab fechava o painel. */}
-          <div className="zr-header zr-header--panel" style={{ padding: '14px 16px', borderBottom: '1px solid var(--surface-3)', background: 'linear-gradient(90deg, rgba(230,195,100,0.15), transparent)' }}>
+          <div className="zr-header zr-header--panel" style={{ padding: '14px 16px', borderBottom: '1px solid var(--surface-3)', background: 'linear-gradient(90deg, rgba(241, 241, 241, 0.15), transparent)' }}>
             <div className="zr-inline zr-inline--between" style={{ flexWrap: 'nowrap', width: '100%' }}>
               <div className="zr-inline" style={{ gap: '12px', flexWrap: 'nowrap', minWidth: 0, flex: 1 }}>
                 <div style={{ width: '44px', height: '44px', flexShrink: 0, background: 'var(--surface-3)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
@@ -1425,8 +1439,8 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                       <div
                         className="rounded-2xl p-4 border space-y-3 vault-shadow animate-fade-in"
                         style={{
-                          background: 'linear-gradient(135deg, rgba(230,195,100,0.12), rgba(0,0,0,0.6))',
-                          borderColor: 'var(--gold, #e6c364)',
+                          background: 'linear-gradient(135deg, rgba(241, 241, 241, 0.12), rgba(0,0,0,0.6))',
+                          borderColor: 'var(--gold, #f1f1f1)',
                         }}
                       >
                         <div className="flex items-center gap-2">
@@ -1452,7 +1466,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                             className="zr-button zr-button--block font-bold text-xs"
                             style={{
                               padding: '10px 8px',
-                              background: 'var(--gold, #e6c364)',
+                              background: 'var(--gold, #f1f1f1)',
                               color: '#000',
                               border: 'none',
                               borderRadius: '10px',
@@ -1716,7 +1730,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                       style={{
                         padding: '8px 10px',
                         borderRadius: '8px',
-                        background: !selectedMicId ? 'rgba(230,195,100,0.15)' : 'rgba(255,255,255,0.04)',
+                        background: !selectedMicId ? 'rgba(241, 241, 241, 0.15)' : 'rgba(255,255,255,0.04)',
                         border: !selectedMicId ? '1px solid var(--gold)' : '1px solid transparent',
                         cursor: 'pointer',
                         fontSize: '11px',
@@ -1738,7 +1752,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                           style={{
                             padding: '8px 10px',
                             borderRadius: '8px',
-                            background: isSelected ? 'rgba(230,195,100,0.15)' : 'rgba(255,255,255,0.04)',
+                            background: isSelected ? 'rgba(241, 241, 241, 0.15)' : 'rgba(255,255,255,0.04)',
                             border: isSelected ? '1px solid var(--gold)' : '1px solid transparent',
                             cursor: 'pointer',
                             fontSize: '11px',
@@ -1809,7 +1823,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                     marginBottom: '8px',
                     borderRadius: '12px',
                     background: 'rgba(20, 20, 26, 0.95)',
-                    border: liveVolume > 0.05 ? '1px solid rgba(230, 195, 100, 0.6)' : '1px solid rgba(239, 68, 68, 0.5)',
+                    border: liveVolume > 0.05 ? '1px solid rgba(241, 241, 241, 0.6)' : '1px solid rgba(239, 68, 68, 0.5)',
                     boxShadow: '0 4px 20px rgba(0,0,0,0.7)',
                     display: 'flex',
                     alignItems: 'center',
@@ -1876,8 +1890,8 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                     padding: '12px 14px',
                     marginBottom: '10px',
                     borderRadius: '12px',
-                    background: micDiagnostics.type === 'error' ? 'rgba(38, 12, 12, 0.95)' : 'rgba(30, 24, 10, 0.95)',
-                    border: micDiagnostics.type === 'error' ? '1px solid rgba(239, 68, 68, 0.6)' : '1px solid rgba(230, 195, 100, 0.5)',
+                    background: micDiagnostics.type === 'error' ? 'rgba(38, 12, 12, 0.95)' : 'rgba(24, 24, 24, 0.95)',
+                    border: micDiagnostics.type === 'error' ? '1px solid rgba(239, 68, 68, 0.6)' : '1px solid rgba(241, 241, 241, 0.5)',
                     backdropFilter: 'blur(12px)',
                     boxShadow: '0 6px 24px rgba(0,0,0,0.6)',
                   }}
@@ -1940,7 +1954,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                       style={{
                         background: 'rgba(255,255,255,0.12)',
                         color: 'var(--gold)',
-                        border: '1px solid rgba(230, 195, 100, 0.4)',
+                        border: '1px solid rgba(241, 241, 241, 0.4)',
                         cursor: 'pointer',
                         padding: '4px 10px',
                         fontSize: '11px',
@@ -2056,17 +2070,17 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           height: '54px',
           borderRadius: '27px',
           zIndex: 601,
-          border: '1px solid rgba(245, 215, 130, 0.7)',
+          border: '1px solid rgba(255, 255, 255, 0.7)',
         }}
         title="Abrir Kaze AI"
       >
-        <div className="w-[46px] h-[46px] rounded-full bg-[#0E0D0A]/95 flex items-center justify-center border border-[#FBE096]/50 shadow-inner relative overflow-hidden">
+        <div className="w-[46px] h-[46px] rounded-full bg-[#0d0d0d]/95 flex items-center justify-center border border-[#ffffff]/50 shadow-inner relative overflow-hidden">
           {/* Geometric Z Shield Emblem or Audio Wave when thinking */}
           {isThinking ? (
-            <span className="material-symbols-outlined text-[#F5DE9E] text-2xl animate-pulse">graphic_eq</span>
+            <span className="material-symbols-outlined text-[#ffffff] text-2xl animate-pulse">graphic_eq</span>
           ) : (
             <svg
-              className="w-6 h-6 text-[#F5DE9E] filter drop-shadow-[0_0_5px_rgba(245,222,158,0.75)] transition transform hover:scale-105"
+              className="w-6 h-6 text-[#ffffff] filter drop-shadow-[0_0_5px_rgba(255, 255, 255, 0.75)] transition transform hover:scale-105"
               fill="none"
               stroke="currentColor"
               strokeWidth="2.2"

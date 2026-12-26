@@ -433,7 +433,7 @@ const KazeAvatar: React.FC<KazeAvatarProps> = ({
             right: 0,
             textAlign: 'center',
             fontSize: '8px',
-            color: '#e2b04a',
+            color: '#e0e0e0',
             opacity: 0.85,
           }}
         >
@@ -448,7 +448,7 @@ const KazeAvatar: React.FC<KazeAvatarProps> = ({
             position: 'absolute',
             inset: '-4px',
             borderRadius: '50%',
-            border: '1px solid rgba(245, 215, 130, 0.45)',
+            border: '1px solid rgba(255, 255, 255, 0.45)',
             animation: 'kaze-halo 1.8s ease-in-out infinite',
             pointerEvents: 'none',
           }}

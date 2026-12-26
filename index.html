@@ -2,9 +2,9 @@
 <html lang="pt">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0A0A'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-size='22'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%278%27%20fill%3D%27%23000000%27%2F%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M16%204.5%2025.8%2010v12L16%2027.5%206.2%2022V10Z%27%2F%3E%3Cpath%20d%3D%27M11.5%2011.5h9l-9%209h9%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#050912" />
+    <meta name="theme-color" content="#000000" />
     <meta
       name="description"
       content="Zenith Ride - A tua corrida em Luanda. Rapido, seguro e com precos fixos por zona. Pede uma corrida em segundos."
@@ -32,7 +32,7 @@
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       /* Hide Material Symbol icon names until the font loads */
       .material-symbols-outlined {
@@ -64,23 +64,12 @@
     <link rel="stylesheet" href="/zenith-shell.css" />
 
     <script>
-      /* ── ANTI-FLASH DE TEMA (27/09/2026) ─────────────────────────────────
-         O `index.html` nasce SEM `data-theme` e o `:root` e escuro, logo quem
-         tinha escolhido o modo claro via um flash preto em cada carregamento
-         (o `ThemeContext` so corrige depois do React montar).
-         Aqui a decisao e tomada antes da primeira pintura. E o mesmo valor e a
-         mesma chave que o `ThemeContext` usa (`localStorage['zr-theme']`), por
-         isso os dois nunca divergem. */
+      /* Tema único: black + liquid glass. Forçar dark antes da primeira pintura. */
       (function () {
-        try {
-          var t = localStorage.getItem('zr-theme');
-          if (t !== 'light' && t !== 'dark') t = 'dark';
-          var h = document.documentElement;
-          h.setAttribute('data-theme', t);
-          h.style.colorScheme = t;
-          var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.setAttribute('content', t === 'light' ? '#f0eeeb' : '#050505');
-        } catch (e) {}
+        var h = document.documentElement;
+        h.setAttribute('data-theme', 'dark');
+        h.style.colorScheme = 'dark';
+        try { localStorage.removeItem('zr-theme'); } catch (e) {}
       })();
     </script>
 

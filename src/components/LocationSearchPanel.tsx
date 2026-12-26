@@ -326,10 +326,10 @@ export function LocationSearchPanel({ mapRef, onRideRequest }: Props) {
         }}>
           <div style={{
             width: 10, height: 10,
-            background: gpsSource === 'fallback' ? '#FFB020' : '#00D4FF',
+            background: gpsSource === 'fallback' ? '#e3e3e3' : '#00D4FF',
             borderRadius: '50%',
             flexShrink: 0,
-            boxShadow: `0 0 8px ${gpsSource === 'fallback' ? '#FFB020' : '#00D4FF'}`,
+            boxShadow: `0 0 8px ${gpsSource === 'fallback' ? '#e3e3e3' : '#00D4FF'}`,
             animation: gpsSource === null ? 'pulse 1.2s infinite' : 'none',
           }} />
           <div style={{ flex: 1, minWidth: 0 }}>

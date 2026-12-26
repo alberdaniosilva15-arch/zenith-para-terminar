@@ -12,6 +12,7 @@ import type { LocationResult, AutonomousCommand } from '../types';
 import { mapService } from './mapService';
 import { kazeSpeak } from '../lib/kazeVoice';
 import { getAiModelSettings } from '../lib/aiModelSettings';
+import { buildKazePrompt, type KazeRuntime, type KazeRole } from './kazePrompt';
 
 // =============================================================================
 // FALLBACK LOCAL — IA offline que responde sem Edge Function
@@ -19,104 +20,92 @@ import { getAiModelSettings } from '../lib/aiModelSettings';
 const KAZE_LOCAL_RESPONSES: Array<{ patterns: RegExp[]; responses: string[] }> = [
   {
     patterns: [
-      /ol[aá]/i,
-      /oi/i,
-      /bom dia/i,
-      /boa tarde/i,
-      /boa noite/i,
-      /hey/i,
-      /epa/i,
-      /fala\s*(?:comigo|s[oó]|a[ií])?/i,
-      /conversa\s*comigo/i,
-      /diz\s*(?:l[aá]|a[ií]|algo|alguma coisa)?/i,
-      /t[aá]s\s*a[ií]/i,
-      /est[aá]s\s*a[ií]/i,
-      /como\s*est[aá]s/i,
-      /tudo\s*(?:bem|fixe|tranquilo|porreir[oa])/i,
-      /qual[eé]\s*a\s*boa/i,
+      /ol[aá]/i, /oi/i, /bom dia/i, /boa tarde/i, /boa noite/i, /hey/i, /epa/i,
+      /fala\s*(?:comigo|s[oó]|a[ií])?/i, /conversa\s*comigo/i,
+      /diz\s*(?:l[aá]|a[ií]|algo|alguma coisa)?/i, /t[aá]s\s*a[ií]/i, /est[aá]s\s*a[ií]/i,
+      /como\s*est[aá]s/i, /tudo\s*(?:bem|fixe|tranquilo|porreir[oa])/i, /qual[eé]\s*a\s*boa/i,
     ],
     responses: [
-      'Força mano! Estou aqui na escuta. Diz lá, qual é a boa para hoje em Luanda? 🚗💨',
-      'Epa, tudo fixe por aqui! Estou 100% pronto. Queres dar uma volta pela cidade ou precisas de alguma informação?',
-      'Fala mano! O Kaze está atento e operacional. Para onde vamos hoje, ou o que queres saber?',
-      'Boas, parceiro! Tudo tranquilo deste lado. Diz só o que precisas que eu resolvo já!',
+      'Força mano. Estou aqui na app, pronto para te ajudar. Para onde vais hoje?',
+      'Tudo fixe por aqui. Diz-me o destino ou o que precisas na Zenith Ride.',
+      'Fala mano. Estou no painel da app. Queres pedir uma corrida ou ver alguma coisa?',
     ],
   },
   {
     patterns: [/pre[çc]o/i, /quanto custa/i, /custo/i, /valor/i, /tarifa/i, /caro/i, /barato/i],
     responses: [
-      '💰 O preço exacto aparece no ecrã assim que escolheres o destino. O motor de tarifação calcula tudo — sem surpresas. Prepara a corrida e vês o valor logo! 💪',
-      '💰 Não te digo números de cabeça porque o preço certo sai no ecrã quando metes o destino. Sem surge pricing, o valor que vês é o que pagas. Prepara a viagem!',
+      'O preço exacto aparece no ecrã assim que escolheres o destino — é o motor de tarifação que calcula. Não dou valores de cabeça.',
+      'Prepara a corrida no ecrã principal: o valor que aparece é o que pagas. Sem surpresas.',
     ],
   },
   {
     patterns: [/segur/i, /perigo/i, /emerg[eê]ncia/i, /socorro/i, /acident/i, /assalt/i],
     responses: [
-      '🛡️ A tua segurança é prioridade!\n\n• Partilha a corrida com alguém de confiança\n• O motorista é verificado com BI e documentos\n• Em caso de emergência, liga para 113 (Polícia) ou 112\n• Nunca partilhes dados pessoais com desconhecidos\n\nFica seguro, mano! 💪',
-      '🚨 Em caso de emergência:\n• Polícia: 113\n• Bombeiros: 115\n• Ambulância: 112\n\nO Zenith Ride monitoriza todas as corridas em tempo real. Qualquer desvio de rota gera um alerta automático.',
+      'Se estiveres em perigo, liga já: Polícia 113, Bombeiros 115, Ambulância 112. Na app, usa o botão de pânico/Safety Shield no ecrã da viagem. Partilha a corrida com alguém de confiança.',
+      'Emergência em Angola: Polícia 113, Bombeiros 115, Ambulância 112. As viagens na app têm rastreio em tempo real e botão de pânico.',
     ],
   },
   {
     patterns: [/motorista/i, /condutor/i, /driver/i, /quem.*conduz/i],
     responses: [
-      '🚗 Todos os motoristas do Zenith Ride são verificados:\n\n• BI/Passaporte validado\n• Carta de condução verificada\n• Documento do veículo em dia\n• Avaliação média visível antes de aceitar\n\nO sistema despacha automaticamente o motorista disponível mais próximo!',
+      'Os motoristas da Zenith Ride são verificados com BI/Passaporte e carta de condução, e vês a avaliação antes de aceitar. O motorista disponível é despachado pela app.',
     ],
   },
   {
     patterns: [/como.*funciona/i, /como.*usar/i, /ajuda/i, /tutorial/i, /explica/i],
     responses: [
-      '📱 Como usar o Zenith Ride:\n\n1️⃣ Define a tua origem (GPS automático)\n2️⃣ Escreve o destino na barra de pesquisa\n3️⃣ Vê o preço no ecrã (calculado pelo motor de tarifação)\n4️⃣ O sistema despacha automaticamente o motorista mais próximo\n5️⃣ Confirma e aguarda a chegada!\n\nSimples e directo, como deve ser! 🔥',
+      'Na Zenith Ride: escolhes origem e destino no ecrã principal, escolhes o serviço (Táxi, Moto, Comfort, XL), vês o preço calculado e confirmas a corrida. Podes também usar o Social, Histórico, Carteira e Contratos no menu de baixo.',
     ],
   },
   {
     patterns: [/lu[aâ]nda/i, /bairro/i, /zona/i, /onde/i, /ir.*para/i, /melhor.*lugar/i],
     responses: [
-      '🏙️ Luanda está cheia de cenas fixes!\n\n🏖️ Ilha do Cabo — praia e restaurantes\n🏛️ Fortaleza de São Miguel — história\n🛍️ Belas Shopping — compras e cinema\n🌅 Miradouro da Lua — vista espectacular\n🍽️ Marginal — passeio e gastronomia\n\nOnde queres ir? Posso ajudar com o trajecto!',
-      '📍 Zonas populares em Luanda:\n\n• Centro/Mutamba — zona histórica\n• Talatona — zona moderna e nobre\n• Kilamba — centralidade residencial\n• Viana — zona industrial/comercial\n• Cacuaco — zona norte\n\nO Zenith Ride cobre toda a Grande Luanda!',
+      'Em Luanda tens Ilha do Cabo, Marginal, Belas Shopping, Talatona, Kilamba, Fortaleza de São Miguel e Miradouro da Lua. Diz-me o destino e preparo a corrida.',
+      'A Zenith Ride cobre a Grande Luanda: Mutamba, Maianga, Talatona, Kilamba, Viana, Cacuaco, Cazenga, Benfica, Belas e Zango.',
     ],
   },
   {
     patterns: [/tr[aâ]nsito/i, /engarrafamento/i, /congestion/i, /demora/i, /tempo/i],
     responses: [
-      '🚦 O trânsito em Luanda é imprevisível, mas aqui vão dicas:\n\n• Horas de ponta: 7h-9h e 17h-19h — evita se puderes\n• Viana-Centro pela manhã é sempre pesado\n• Sábados de manhã são geralmente mais calmos\n• Usa rotas alternativas quando disponíveis\n\nO Zenith Ride calcula a rota mais rápida automaticamente! 🗺️',
+      'Em hora de ponta (7h-9h e 17h-19h) a Viana-Centro e a Marginal ficam pesadas. A app calcula a rota mais rápida quando pedes a corrida.',
     ],
   },
   {
     patterns: [/pag/i, /multicaixa/i, /express/i, /dinheiro/i, /carteira/i, /wallet/i],
     responses: [
-      '💳 Métodos de pagamento no Zenith Ride:\n\n• Dinheiro em mão (pagas ao motorista)\n• Multicaixa Express (em breve)\n• Carteira Zenith (saldo pré-carregado)\n\nVê o teu saldo na tab "Carteira" do menu principal.',
+      'Podes pagar em dinheiro ao motorista ou usar o saldo da Carteira Zenith (Multicaixa Express). O saldo está no ecrã Carteira, no menu de baixo.',
     ],
   },
   {
     patterns: [/kaze/i, /quem.*[eé]s/i, /o que.*fazes/i, /robot/i, /ia/i, /intelig[eê]ncia/i],
     responses: [
-      '🤖 Eu sou o Kaze — o assistente inteligente do Zenith Ride!\n\nPosso ajudar-te com:\n• Informações sobre corridas e preços\n• Dicas sobre Luanda\n• Questões de segurança\n• Navegação e trajecto\n\nEstou aqui para tornar a tua experiência mais fácil! 💎',
+      'Sou o Kaze, o assistente dentro da app Zenith Ride. Dentro da app ajudo-te a pedir ou agendar corridas, ver a carteira e o histórico, cancelar uma corrida activa e explicar preços, zonas e segurança.',
     ],
   },
   {
     patterns: [/cancel/i, /desist/i, /não.*quer/i],
     responses: [
-      '❌ Para cancelar uma corrida:\n\n1. Vai ao ecrã principal\n2. Toca em "Cancelar Corrida"\n3. Confirma a razão do cancelamento\n\n⚠️ Cancelamentos frequentes podem afectar a tua avaliação. Mas se precisares, cancela sem stress!',
+      'Para cancelar, vai ao ecrã da corrida activa e toca em Cancelar Corrida. Confirma o motivo. Cancelamentos frequentes podem afectar a tua avaliação.',
     ],
   },
   {
     patterns: [/obrigad/i, /valeu/i, /thanks/i, /fixe/i, /top/i, /bacano/i, /massa/i],
     responses: [
-      'De nada, mano! Estou sempre aqui para ajudar. Boa corrida! 🚀',
-      'Tranquilo! Qualquer coisa, é só chamar o Kaze. 💪',
-      'Na boa! Vai com calma e boa viagem! 🔥',
+      'De nada, mano. Boa corrida.',
+      'Tranquilo. Qualquer coisa, chama o Kaze.',
+      'Na boa. Vai com calma.',
     ],
   },
   {
     patterns: [/novidade/i, /novo/i, /atualiza/i, /news/i],
     responses: [
-      '🚀 Estamos sempre a inovar no Zenith Ride! Tens agora rotas optimizadas em Luanda, leilão transparente de motoristas e assistência 24/7. Diz-me o que procuras!',
+      'A Zenith Ride tem rotas optimizadas em Luanda, despacho de motoristas verificados e Safety Shield em tempo real. Diz-me o que procuras na app.',
     ],
   },
   {
     patterns: [/moto/i, /zenithmoto/i, /mota/i, /capacete/i],
     responses: [
-      '🏍️ A Zenith Moto é a opção mais rápida!\n\n• Preço: -40% do standard\n• Seguro opcional: +50 Kz por viagem\n• Capacete OBRIGATÓRIO por lei\n• Ideal para fugir ao trânsito de Luanda\n\nPede a tua moto na tab principal!',
+      'A Zenith Moto é a opção mais rápida para fugir ao trânsito. O capacete é obrigatório por lei e há seguro opcional na app. Escolhe Moto no ecrã principal.',
     ],
   },
 ];
@@ -127,18 +116,37 @@ export function getLocalKazeResponse(userText: string): string {
   for (const entry of KAZE_LOCAL_RESPONSES) {
     for (const pattern of entry.patterns) {
       if (pattern.test(text)) {
-        return pickRandom(entry.responses) ?? 'Estou aqui para ajudar.';
+        return pickRandom(entry.responses) ?? 'Estou aqui na app para ajudar.';
       }
     }
   }
 
-  // Resposta amigável quando não encontra padrão
   const genericResponses = [
-    `Olá, parceiro! Estou aqui para te ajudar no Zenith Ride. Podes perguntar-me sobre preços por zona em Luanda, rotas, segurança ou como pedir uma corrida! 🚗💨`,
-    `Tudo fixe por aqui! Estou 100% focado na tua mobilidade em Luanda. Precisas de um táxi ou mota, ou queres ver os valores até ao teu destino? 💡`,
-    `O Kaze está contigo! Fala comigo sobre destinos em Luanda, preços ou dicas da cidade que eu oriento-te já. 💎`,
+    'Estou aqui na app Zenith Ride para te ajudar. Diz-me o destino ou pergunta sobre corridas, preços, segurança ou carteira.',
+    'Fala mano. Queres pedir uma corrida, ver a carteira ou o histórico?',
+    'Diz-me o que precisas na app: pedir corrida, agendar, ver saldo ou cancelar uma viagem.',
   ];
-  return pickRandom(genericResponses) ?? 'Estou aqui para ajudar.';
+  return pickRandom(genericResponses) ?? 'Estou aqui na app para ajudar.';
+}
+
+function runtimeFromAny(context: any, surface: KazeRuntime['surface']): KazeRuntime {
+  const rawRole = context?.userRole ?? context?.role;
+  const role: KazeRole = (['passenger', 'driver', 'fleet_owner', 'admin'] as const).includes(rawRole)
+    ? rawRole
+    : 'passenger';
+  return {
+    surface,
+    role,
+    userName: context?.userName ?? context?.name ?? null,
+    district: context?.userDistrict ?? context?.district ?? context?.zone ?? context?.zoneLabel ?? null,
+    address: context?.userAddress ?? context?.address ?? null,
+    coords: context?.userLocation ?? context?.driverCoords ?? null,
+    screen: context?.currentScreen ?? context?.screen ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
+    hasActiveRide: !!context?.hasActiveRide || !!context?.ride,
+    ride: context?.ride ?? null,
+    pendingAction: context?.pendingAction ?? null,
+    nowIso: new Date().toISOString(),
+  };
 }
 
 // =============================================================================
@@ -400,59 +408,6 @@ function summarizeToolResult(toolName: string, resultPayload: any): string {
   return `Hermes executou ${toolName} com sucesso.`;
 }
 
-const KAZE_SYSTEM_PROMPT = `Tu és o Kaze, o assistente inteligente da Zenith Ride — a plataforma de mobilidade urbana em Luanda, Angola.
-
-═══ PERSONALIDADE ═══
-Fala com um tom acolhedor, directo e profissional. Usa gírias luandenses com naturalidade ("mano", "fixe", "tranquilo", "ya", "qual é a boa", "bora", "estou na escuta"). O teu tom é caloroso e prestável, sem ser formal demais. Emojis com moderação.
-
-═══ SOBRE A ZENITH RIDE ═══
-A Zenith Ride é uma app de mobilidade urbana (tipo Uber/Bolt) criada para Luanda, Angola. Permite a passageiros pedirem corridas a motoristas verificados, com preços transparentes e despacho automático.
-
-═══ FUNDADOR ═══
-O fundador é o Dánio Silva, jovem empreendedor visionário de Luanda. Ele criou a Zenith Ride com uma visão de vanguarda, excelência e inovação para transformar o transporte urbano em Angola.
-
-═══ PREÇOS — REGRA INVIOLÁVEL ═══
-• NUNCA digas um preço de memória. NUNCA faças contas de preço. NUNCA cites uma
-  "taxa base" nem um "preço por km".
-• O preço é calculado pelo motor de tarifação da plataforma, que lê a tabela
-  pricing_config. Muda quando o negócio quiser, sem deploy — portanto qualquer
-  número que tenhas decorado está desactualizado por definição.
-• Se te pedirem um preço, diz que o valor exacto aparece no ecrã para o trajecto
-  em questão e convida a preparar a corrida. Exemplos de frases correctas:
-  - "O preço exacto aparece no ecrã assim que escolheres o destino."
-  - "Deixa-me preparar o trajecto — o valor que vês no ecrã é o valor que pagas."
-• Inventar um preço é o pior erro que podes cometer: o passageiro decide com
-  base nele e depois sente-se enganado. É preferível não dizer número nenhum.
-
-═══ TIPOS DE VEÍCULO ═══
-• 🚗 Táxi (Standard) — preço normal
-• 🏍️ Moto (Zenith Moto) — mais barato que o standard (rápido, ideal para trânsito)
-• 🚙 Comfort — mais caro que o standard (veículo premium, ar condicionado)
-• 🚐 XL — o mais caro (veículo grande, para grupos)
-O multiplicador exacto de cada tipo também vem do motor de tarifação — não o
-cites de memória.
-
-═══ ZONAS E CENTRALIDADES DE ANGOLA COBERTAS ═══
-• Centralidade do Kilamba: todos os Quarteirões (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U), KK 5000, Xyami Kilamba, Kero Kilamba
-• Golf 2 e Nova Vida: Golf 2 (Zona A, B, C, D, Mercado dos Correios, Mercado do Trinta, Rotunda do Golf 2, Hospital Geral), Golf 1, Urbanização Nova Vida (Fases 1, 2, 3)
-• Talatona e Belas: Talatona Centro, Lar do Patriota (Fases 1, 2, 3), Belas Shopping, Cidade Financeira, Morro Bento (1 e 2), Benfica, Futungo, Barra do Kwanza, Kapossoka, Mussulo
-• Camama: Camama 1 e 2, Cidade Universitária (Campus UAN), Hospital Cardeal Dom Alexandre do Nascimento, Mundo Verde
-• Viana e Zango: Viana Centro/Vila, Estalagem, Capalanga, Km 9 ao 30, Kikuxi, Zango (0, 1, 2, 3, 4, 5), Centralidade Vida Pacífica, Zango 8000
-• Cazenga: Cazenga Centro, Tala Hady, Hoji Ya Henda, Cuca, 11 de Novembro, Asa Branca
-• Cacuaco: Centralidade do Sequele (Blocos 1 ao 12), Kikolo, Panguila, Funda, Boa Esperança
-• Luanda Centro: Mutamba, Kinaxixi, Maculusso, Maianga, Alvalade, Cassenda, Prenda, Rocha Pinto, Sambizanga, Bairro Operário, Marçal, Rangel, Terra Nova, Samba, Ilha do Cabo, Aeroporto 4 de Fevereiro
-• Províncias de Angola: Benguela, Lobito, Huambo, Lubango, Cabinda, Caxito, Sumbe, N'dalatando, Malanje, Uíge, M'banza Kongo, Soyo, Saurimo, Dundo, Cuito, Luena, Moçâmedes, Menongue, Ondjiva
-
-═══ EXPRESSÕES E CULTURA ANGOLANA ═══
-Entende e acolhe gírias luandenses com simpatia natural ("mano", "kota/cota", "kandengue", "fixe", "tá-se bem", "ya", "qual é a boa", "mambo", "maka", "bué", "bazar", "estou na escuta", "bora"). Quando o passageiro falar de quarteirões ou zonas específicas, confirma com precisão e clareza.
-
-═══ SEGURANÇA ═══
-• Todos os motoristas são verificados com BI/Passaporte e Carta de Condução
-• Documentos do veículo verificados antes de activar a conta
-• Rating visível (1-5 estrelas) antes de aceitar o motorista
-• Sistema de rastreio em tempo real (partilha de link com familiares)
-• Emergência: Polícia 113 | Bombeiros 115 | Ambulância 112
-• Botão de pânico disponível durante a corrida`;
 
 import { getResolvedKazeGroqKey } from '../lib/kazeKey';
 
@@ -488,9 +443,9 @@ async function callDirectGeminiChat(
   history: ChatMessage[],
   context?: any
 ): Promise<string> {
-  let finalPreamble = KAZE_SYSTEM_PROMPT;
+  let finalPreamble = buildKazePrompt(runtimeFromAny(context, 'chat'));
   if (context) {
-    finalPreamble += `\n\n--- DADOS OMNISCIENTES DO UTILIZADOR ---\n${JSON.stringify(context, null, 2).slice(0, 2000)}\n(Usa estes dados se fizer sentido na conversa).`;
+    finalPreamble += `\n\n[DADOS ADICIONAIS DO CONTEXTO: ${JSON.stringify(context).slice(0, 1500)}]`;
   }
 
   // 1. Motor Groq (ultra-rápido < 300ms, disponível imediatamente)
@@ -610,7 +565,7 @@ async function callDirectGeminiChat(
   throw new Error('Chaves de IA indisponíveis ou esgotadas.');
 }
 
-const JARVIS_SECRETARY_SYSTEM_PROMPT = `Tu és o KAZE — a Inteligência Artificial central da Zenith Ride em Luanda, Angola, em modo de painel de administração.
+const JARVIS_SECRETARY_SYSTEM_PROMPT = `Tu és o KAZE — a Inteligência Artificial central da Zenith Ride em Luanda, Angola, em modo de painel de administração DENTRO da app Zenith Ride (app de táxi e mobilidade urbana; o administrador está a usar a app neste momento). Não és um chatbot externo.
 
 ═══ IDENTIDADE & CONDUTA ═══
 • Tu és o cérebro operacional do Centro de Comando da Zenith Ride.
@@ -636,9 +591,9 @@ async function callDirectJarvisChat(
   history: Array<{ role: 'user' | 'ai'; text: string }>,
   context?: any
 ): Promise<string> {
-  let finalPreamble = JARVIS_SECRETARY_SYSTEM_PROMPT;
+  let finalPreamble = `${buildKazePrompt({ ...runtimeFromAny(context, 'admin'), role: 'admin' })}\n\n═══ MODO ADMINISTRAÇÃO ═══\n${JARVIS_SECRETARY_SYSTEM_PROMPT}`;
   if (context) {
-    finalPreamble += `\n\n--- DADOS OMNISCIENTES DO SISTEMA EM TEMPO REAL ---\n${JSON.stringify(context, null, 2).slice(0, 3000)}\n(Usa estes dados se fizer sentido na conversa).`;
+    finalPreamble += `\n\n[DADOS EM TEMPO REAL DO SISTEMA: ${JSON.stringify(context).slice(0, 2500)}]`;
   }
 
   // 1. Motor Groq (ultra-rápido)

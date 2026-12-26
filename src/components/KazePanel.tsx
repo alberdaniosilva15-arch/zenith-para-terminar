@@ -779,7 +779,7 @@ export default function KazePanel() {
               </div>
             )}
             {!draftText && lastReply && (
-              <div className="text-[#f2ca50] text-sm">
+              <div className="text-[#f7f7f7] text-sm">
                 &gt; KAZE: {lastReply}
               </div>
             )}

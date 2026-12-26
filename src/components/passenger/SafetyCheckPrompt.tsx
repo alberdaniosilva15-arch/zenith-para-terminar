@@ -259,8 +259,8 @@ export const SafetyCheckPrompt: React.FC<SafetyCheckPromptProps> = ({ rideId }) 
       aria-live="assertive"
       className="zr-alert-box"
       style={{
-        background: 'rgba(212,175,55,0.10)',
-        borderColor: 'rgba(212,175,55,0.40)',
+        background: 'rgba(219, 219, 219, 0.10)',
+        borderColor: 'rgba(219, 219, 219, 0.40)',
         display: 'block',
       }}
     >

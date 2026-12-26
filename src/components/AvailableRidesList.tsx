@@ -18,7 +18,7 @@ const InfoRow: React.FC<{ icon: string; label: string; value: string; iconColor?
   icon,
   label,
   value,
-  iconColor = 'text-[#F2D38A]'
+  iconColor = 'text-[#ffffff]'
 }) => (
   <div className="flex gap-3 items-start">
     <div className="w-8 h-8 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -94,12 +94,12 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
       aria-label="Nova solicitação de corrida"
       className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
     >
-      <div className="w-full max-w-lg liquid-glass-card border-2 border-[#DCB354]/90 p-5 sm:p-6 rounded-[32px] shadow-[0_25px_80px_rgba(0,0,0,0.95)] animate-in slide-in-from-bottom-8 duration-300 relative overflow-hidden">
+      <div className="w-full max-w-lg liquid-glass-card border-2 border-[#e2e2e2]/90 p-5 sm:p-6 rounded-[32px] shadow-[0_25px_80px_rgba(0,0,0,0.95)] animate-in slide-in-from-bottom-8 duration-300 relative overflow-hidden">
         
         {/* Barra de Progresso do Cronómetro (90s) */}
         <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden mb-4">
           <div
-            className="h-full bg-gradient-to-r from-[#DCB354] via-[#F5DE9E] to-[#DCB354] transition-all duration-1000 rounded-full"
+            className="h-full bg-gradient-to-r from-[#e2e2e2] via-[#ffffff] to-[#e2e2e2] transition-all duration-1000 rounded-full"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -108,8 +108,8 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
             <span className="relative flex h-3.5 w-3.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#DCB354] opacity-75" />
-              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#DCB354]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#e2e2e2] opacity-75" />
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#e2e2e2]" />
             </span>
             <div>
               <p className="text-[11px] font-black uppercase tracking-widest gold-gradient-text">
@@ -133,10 +133,10 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
             <img
               src={passAvatar}
               alt={passName}
-              className="w-12 h-12 rounded-2xl object-cover border border-[#DCB354]/50 shadow-md"
+              className="w-12 h-12 rounded-2xl object-cover border border-[#e2e2e2]/50 shadow-md"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DCB354] to-[#8C6D23] flex items-center justify-center font-black text-black text-lg shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#e2e2e2] to-[#6e6e6e] flex items-center justify-center font-black text-black text-lg shadow-md">
               {initial}
             </div>
           )}
@@ -166,15 +166,15 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
             icon="location_on"
             label="Destino Final"
             value={incomingRide.dest_address}
-            iconColor="text-[#F2D38A]"
+            iconColor="text-[#ffffff]"
           />
         </div>
 
         {/* Preço e Distância em Destaque */}
-        <div className="flex items-center justify-between gap-3 mb-5 p-3 rounded-2xl bg-[#DCB354]/10 border border-[#DCB354]/30">
+        <div className="flex items-center justify-between gap-3 mb-5 p-3 rounded-2xl bg-[#e2e2e2]/10 border border-[#e2e2e2]/30">
           <div>
             <p className="text-[9px] font-black uppercase tracking-wider text-neutral-400">Ganhos da Corrida</p>
-            <p className="text-lg sm:text-xl font-black text-[#F5DE9E]">
+            <p className="text-lg sm:text-xl font-black text-[#ffffff]">
               {incomingRide.price_kz.toLocaleString('pt-AO')} Kz
             </p>
           </div>
@@ -208,7 +208,7 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
             type="button"
             onClick={isAuctionRide ? onConfirmAuction : () => onAcceptSearching(incomingRide.id)}
             disabled={actionLoading}
-            className="champagne-gold-cta py-4 rounded-2xl font-black text-xs uppercase tracking-wider text-black flex items-center justify-center gap-2 shadow-[0_4px_25px_rgba(220,179,84,0.4)] transition active:scale-95 disabled:opacity-50 cursor-pointer hover:brightness-110"
+            className="champagne-gold-cta py-4 rounded-2xl font-black text-xs uppercase tracking-wider text-black flex items-center justify-center gap-2 shadow-[0_4px_25px_rgba(226, 226, 226, 0.4)] transition active:scale-95 disabled:opacity-50 cursor-pointer hover:brightness-110"
           >
             {actionLoading ? <Spinner /> : isAuctionRide ? 'CONFIRMAR' : 'ACEITAR CORRIDA'}
           </button>

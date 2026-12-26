@@ -115,7 +115,7 @@ export const UsersTab: React.FC = () => {
         </div>
         <div className="flex gap-2">
           <button className="px-4 py-2 bg-surface-container border border-primary/20 text-on-surface font-label-md uppercase rounded hover:border-primary/50 transition-colors">Global</button>
-          <button className="px-4 py-2 bg-primary/10 border border-primary text-primary font-label-md uppercase rounded shadow-[0_0_10px_rgba(212,175,55,0.1)]">Luanda</button>
+          <button className="px-4 py-2 bg-primary/10 border border-primary text-primary font-label-md uppercase rounded shadow-[0_0_10px_rgba(219, 219, 219, 0.1)]">Luanda</button>
         </div>
       </div>
 

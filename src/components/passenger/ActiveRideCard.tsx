@@ -106,7 +106,7 @@ const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
 
           {/* Barra de progresso */}
           <div className="vault-indicator-track">
-            <div className={`vault-indicator-fill ${progressWidth}`} style={{ backgroundColor: 'var(--warning, #eab308)' }} />
+            <div className={`vault-indicator-fill ${progressWidth}`} style={{ backgroundColor: 'var(--warning, #dfdfdf)' }} />
           </div>
 
           <p className="text-[10px] text-on-surface-variant/60 font-bold text-center">

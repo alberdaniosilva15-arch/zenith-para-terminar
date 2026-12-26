@@ -218,7 +218,7 @@ export const MarketFinanceTab: React.FC = () => {
 function MetricCard({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
     <div className={`rounded-xl border p-5 ${
-      highlight ? 'border-primary/50 bg-primary/10 shadow-[0_0_15px_rgba(233,195,73,0.15)]' : 'border-primary/15 bg-[#050505]/80'
+      highlight ? 'border-primary/50 bg-primary/10 shadow-[0_0_15px_rgba(239, 239, 239, 0.15)]' : 'border-primary/15 bg-[#050505]/80'
     }`}>
       <div className="font-label-sm uppercase tracking-widest text-on-surface-variant text-[11px]">{label}</div>
       <div className="mt-3 text-2xl font-black text-primary">{value}</div>

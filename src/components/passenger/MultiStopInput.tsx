@@ -57,8 +57,8 @@ export default function MultiStopInput({ destCoords, onExtraDropSet, onExtraDrop
   if (confirmed) {
     return (
       <div style={{
-        background: 'rgba(255,170,0,0.08)',
-        border: '1px solid rgba(255,170,0,0.2)',
+        background: 'rgba(221, 221, 221, 0.08)',
+        border: '1px solid rgba(221, 221, 221, 0.2)',
         borderRadius: 12,
         padding: '12px 16px',
         display: 'flex',
@@ -68,7 +68,7 @@ export default function MultiStopInput({ destCoords, onExtraDropSet, onExtraDrop
       }}>
         <div>
           <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}><span className="material-symbols-outlined" style={{fontSize: 'inherit', verticalAlign: 'middle'}}>directions_walk</span> Segundo destino</span>
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#ffaa00' }}><span className="material-symbols-outlined" style={{fontSize: 'inherit', verticalAlign: 'middle'}}>location_on</span> {address}</p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#dddddd' }}><span className="material-symbols-outlined" style={{fontSize: 'inherit', verticalAlign: 'middle'}}>location_on</span> {address}</p>
           <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)' }}>+{EXTRA_DROP_FEE} Kz para o motorista</span>
         </div>
         <button onClick={handleClear} style={{
@@ -89,9 +89,9 @@ export default function MultiStopInput({ destCoords, onExtraDropSet, onExtraDrop
           marginTop: 12,
           padding: '10px 16px',
           borderRadius: 12,
-          border: '1px dashed rgba(255,170,0,0.3)',
+          border: '1px dashed rgba(221, 221, 221, 0.3)',
           background: 'transparent',
-          color: destCoords ? '#ffaa00' : 'rgba(255,255,255,0.3)',
+          color: destCoords ? '#dddddd' : 'rgba(255,255,255,0.3)',
           fontSize: 12,
           fontWeight: 600,
           cursor: destCoords ? 'pointer' : 'not-allowed',
@@ -111,10 +111,10 @@ export default function MultiStopInput({ destCoords, onExtraDropSet, onExtraDrop
       marginTop: 12,
       padding: 16,
       borderRadius: 12,
-      border: '1px solid rgba(255,170,0,0.2)',
+      border: '1px solid rgba(221, 221, 221, 0.2)',
       background: 'rgba(0,0,0,0.3)',
     }}>
-      <p style={{ margin: '0 0 8px', fontSize: 12, color: '#ffaa00', fontWeight: 700 }}>
+      <p style={{ margin: '0 0 8px', fontSize: 12, color: '#dddddd', fontWeight: 700 }}>
         <span className="material-symbols-outlined" style={{fontSize: 'inherit', verticalAlign: 'middle'}}>directions_walk</span> Segundo destino (max {MAX_EXTRA_DISTANCE_KM} km do destino)
       </p>
       <p style={{ margin: '0 0 12px', fontSize: 10, color: 'rgba(255,255,255,0.5)' }}>

@@ -65,7 +65,7 @@ function syncZoneLayers(map: mapboxgl.Map, visible: boolean) {
         'circle-color': [
           'match',
           ['get', 'demand'],
-          'high', '#E6C364',
+          'high', '#f1f1f1',
           '#38BDF8',
         ],
         'circle-opacity': 0.22,
