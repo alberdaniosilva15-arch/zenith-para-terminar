@@ -25,60 +25,30 @@ const FleetAddCar: React.FC<FleetAddCarProps> = ({ fleetId, onCreated, onClose }
     setMessage(null);
 
     try {
-      let driverId: string | null = null;
-
-      if (driverContact.trim()) {
-        const isEmail = driverContact.includes('@');
-
-        if (isEmail) {
-          const { data: userRow } = await supabase
-            .from('users')
-            .select('id')
-            .eq('email', driverContact.trim().toLowerCase())
-            .maybeSingle();
-          driverId = userRow?.id ?? null;
-        } else {
-          const normalizedPhone = driverContact.replace(/\D/g, '');
-          const { data: profileRow } = await supabase
-            .from('profiles')
-            .select('user_id')
-            .or(`phone.eq.${normalizedPhone},phone.eq.+244${normalizedPhone}`)
-            .maybeSingle();
-          driverId = profileRow?.user_id ?? null;
-        }
-      }
-
-      const { data: car, error: carError } = await supabase
-        .from('fleet_cars')
-        .insert({
-          fleet_id: fleetId,
-          plate: plate.trim().toUpperCase(),
-          model: model.trim() || null,
-          year: year ? Number(year) : null,
-          driver_id: driverId,
-        })
-        .select('id')
-        .single();
-
-      if (carError || !car?.id) {
-        throw carError ?? new Error('Nao foi possivel registar o carro.');
-      }
-
-      if (driverId) {
-        await supabase.from('fleet_driver_agreements').insert({
-          fleet_id: fleetId,
-          driver_id: driverId,
-          car_id: car.id,
-          status: 'pending',
-          agreement_type: 'minimal',
-        });
+      const { data, error } = await supabase.rpc('fleet_create_car', {
+        p_fleet_id: fleetId,
+        p_plate: plate.trim(),
+        p_model: model.trim() || null,
+        p_year: year ? Number(year) : null,
+        p_driver_contact: driverContact.trim() || null,
+      });
+      if (error) throw error;
+      const result = (data ?? {}) as { success?: boolean; reason?: string; driver_name?: string };
+      if (!result.success) {
+        const messages: Record<string, string> = {
+          driver_not_found: 'Não encontrei nenhum motorista com esse email ou telefone.',
+          max_cars_exceeded: 'O plano actual não permite mais viaturas activas. Faz upgrade do plano.',
+          plate_required: 'Indica a matricula do carro.',
+          not_owner: 'Não tens permissão para alterar esta frota.',
+        };
+        throw new Error(messages[result.reason ?? ''] ?? 'Não foi possível adicionar o carro.');
       }
 
       await onCreated();
       onClose();
-    } catch (error) {
+    } catch (error: any) {
       console.warn('[FleetAddCar] Falha ao criar carro:', error);
-      setMessage('Nao foi possivel adicionar o carro agora.');
+      setMessage(error?.message || 'Nao foi possivel adicionar o carro agora.');
     } finally {
       setLoading(false);
     }

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAppStore } from '../../store/useAppStore';
-import { parseSupabasePoint } from '../../services/rideService';
 import type { FleetCarRecord, FleetDriverAgreementRecord, FleetRecord } from '../../types';
 import FleetAddCar from './FleetAddCar';
 import FleetAI from './FleetAI';
@@ -11,6 +10,33 @@ import FleetUpgradeModal from './FleetUpgradeModal';
 import Map3D from '../Map3D';
 import mapboxgl from 'mapbox-gl';
 import FleetCarTracker from './FleetCarTracker';
+
+interface FleetDriverStat {
+  driver_id: string;
+  driver_name: string;
+  car_plate: string;
+  agreement_status: string;
+  agreement_type: string;
+  weekly_fee_kz: number;
+  rides_count: number;
+  gross_kz: number;
+  avg_price_kz: number;
+  last_ride_at: string | null;
+}
+
+interface FleetLocationRow {
+  driver_id: string;
+  driver_name: string;
+  car_plate: string;
+  car_active: boolean;
+  driver_status: string | null;
+  agreement_type: string;
+  agreement_status: string;
+  blackout: boolean;
+  lat: number | null;
+  lng: number | null;
+  updated_at: string | null;
+}
 
 interface FleetDashboardProps {
   ownerId: string;
@@ -30,7 +56,10 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
   const [loading, setLoading] = useState(true);
   const [showAddCar, setShowAddCar] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'billing'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'drivers' | 'billing'>('overview');
+  const [driverStats, setDriverStats] = useState<FleetDriverStat[]>([]);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [busyCarId, setBusyCarId] = useState<string | null>(null);
   const [trackingCarId, setTrackingCarId] = useState<string | null>(null);
   const [mapObj, setMapObj] = useState<mapboxgl.Map | null>(null);
   const markersRef = React.useRef<Record<string, mapboxgl.Marker>>({});
@@ -68,39 +97,29 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
       setCars(carsData);
       setAgreements(agreementsData);
       setSubscriptionPlan((subRow?.plan as 'free' | 'pro' | 'elite' | undefined) ?? 'free');
-      const agreementByDriverId = Object.fromEntries(agreementsData.map((agreement) => [agreement.driver_id, agreement]));
+      const { data: locRows } = await supabase.rpc('fleet_get_driver_locations', {
+        p_fleet_id: fleetRow.id,
+      });
 
-      const driverIds = Array.from(new Set([
-        ...carsData.map((car) => car.driver_id).filter((value): value is string => !!value),
-        ...agreementsData.map((agreement) => agreement.driver_id),
-      ]));
+      const profileMap: Record<string, string> = {};
+      const locationMap: Record<string, { label: string; coords?: [number, number] }> = {};
 
-      if (driverIds.length === 0) {
-        setDriverNames({});
-        setDriverLocations({});
-        return;
-      }
-
-      const [{ data: profiles }, { data: locations }] = await Promise.all([
-        supabase.from('profiles').select('user_id, name').in('user_id', driverIds),
-        supabase.from('driver_locations').select('driver_id, location, status').in('driver_id', driverIds),
-      ]);
-
-      const profileMap = Object.fromEntries((profiles ?? []).map((profile) => [profile.user_id, profile.name]));
-      const locationMap = Object.fromEntries((locations ?? []).map((location) => {
-        const agreement = agreementByDriverId[location.driver_id] as FleetDriverAgreementRecord | undefined;
-        if (agreement?.status === 'accepted' && isInBlackoutWindow(agreement.privacy_blackout_start, agreement.privacy_blackout_end)) {
-          return [location.driver_id, { label: 'Localizacao protegida pelo blackout' }];
-        }
-
-        const coords = parseSupabasePoint(location.location);
-        const pretty = coords
-          ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`
-          : location.status === 'available'
-            ? 'Disponivel sem coordenadas'
-            : 'Privado ou offline';
-        return [location.driver_id, { label: pretty, coords: coords ? [coords.lng, coords.lat] : undefined }];
-      }));
+      ((locRows ?? []) as FleetLocationRow[]).forEach((row) => {
+        profileMap[row.driver_id] = row.driver_name;
+        const pretty = row.lat != null && row.lng != null
+          ? `${Number(row.lat).toFixed(4)}, ${Number(row.lng).toFixed(4)}`
+          : row.blackout
+            ? 'Localizacao protegida pelo blackout'
+            : row.agreement_status !== 'accepted'
+              ? 'Aguarda aceitacao do acordo'
+              : row.agreement_type === 'minimal'
+                ? row.driver_status === 'available' ? 'Disponivel' : 'Privado pelo acordo minimo'
+                : row.driver_status === 'available' ? 'Disponivel sem coordenadas' : 'Privado ou offline';
+        locationMap[row.driver_id] = {
+          label: pretty,
+          coords: row.lat != null && row.lng != null ? [row.lng, row.lat] : undefined,
+        };
+      });
 
       setDriverNames(profileMap);
       setDriverLocations(locationMap);
@@ -108,6 +127,35 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
       setLoading(false);
     }
   }, [ownerId]);
+
+  const loadDriverStats = useCallback(async (fleetId: string) => {
+    setStatsLoading(true);
+    try {
+      const from = new Date();
+      from.setDate(1);
+      from.setHours(0, 0, 0, 0);
+      const { data, error } = await supabase.rpc('fleet_driver_stats', {
+        p_fleet_id: fleetId,
+        p_from: from.toISOString(),
+        p_to: new Date().toISOString(),
+      });
+      if (!error) setDriverStats((data ?? []) as FleetDriverStat[]);
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (fleet?.id && activeTab === 'drivers') {
+      void loadDriverStats(fleet.id);
+    }
+  }, [fleet?.id, activeTab, loadDriverStats]);
+
+  useEffect(() => {
+    // Os nomes/localizações são reavaliados no servidor (blackout/privacy) a cada 20s
+    const id = setInterval(() => { void loadFleetData(); }, 20000);
+    return () => clearInterval(id);
+  }, [loadFleetData]);
 
   useEffect(() => {
     void loadFleetData();
@@ -173,6 +221,52 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
 
   const activeCars = filteredCars.filter((car) => car.active).length;
   const idleCars = Math.max(filteredCars.length - activeCars, 0);
+
+  const handleToggleCar = async (car: FleetCarRecord) => {
+    setBusyCarId(car.id);
+    try {
+      const { data, error } = await supabase.rpc('fleet_set_car_active', {
+        p_car_id: car.id,
+        p_active: !car.active,
+      });
+      if (error) throw error;
+      const result = (data ?? {}) as { success?: boolean; reason?: string };
+      if (!result.success) {
+        showToast(
+          result.reason === 'max_cars_exceeded'
+            ? 'Limite de viaturas do plano atingido. Faz upgrade para activar mais carros.'
+            : 'Não foi possível actualizar a viatura.',
+          'error',
+        );
+        return;
+      }
+      await loadFleetData();
+    } catch (err) {
+      console.error('[FleetDashboard] toggle car:', err);
+      showToast('Não foi possível actualizar a viatura.', 'error');
+    } finally {
+      setBusyCarId(null);
+    }
+  };
+
+  const handleUnassign = async (car: FleetCarRecord) => {
+    setBusyCarId(car.id);
+    try {
+      const { data, error } = await supabase.rpc('fleet_unassign_car', { p_car_id: car.id });
+      if (error) throw error;
+      const result = (data ?? {}) as { success?: boolean };
+      if (!result.success) {
+        showToast('Não foi possível remover o motorista.', 'error');
+        return;
+      }
+      await loadFleetData();
+    } catch (err) {
+      console.error('[FleetDashboard] unassign:', err);
+      showToast('Não foi possível remover o motorista.', 'error');
+    } finally {
+      setBusyCarId(null);
+    }
+  };
 
   const handleCreateFleet = async () => {
     if (!newFleetName.trim()) {
@@ -305,6 +399,12 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
             Operação
           </button>
           <button
+            onClick={() => setActiveTab('drivers')}
+            className={`zr-tab ${activeTab === 'drivers' ? 'is-active' : ''}`}
+          >
+            Motoristas
+          </button>
+          <button
             onClick={() => setActiveTab('billing')}
             className={`zr-tab ${activeTab === 'billing' ? 'is-active' : ''}`}
           >
@@ -372,6 +472,9 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
               driverNames={driverNames}
               agreementByCarId={agreementByCarId}
               onTrackCar={(carId) => setTrackingCarId(carId)}
+              onToggleActive={(car) => void handleToggleCar(car)}
+              onUnassign={(car) => void handleUnassign(car)}
+              busyCarId={busyCarId}
             />
 
             <FleetAI
@@ -380,6 +483,47 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
               idleCars={idleCars}
               driverNames={Object.values(driverNames)}
             />
+          </div>
+        )}
+
+        {activeTab === 'drivers' && (
+          <div className="animate-in fade-in space-y-4">
+            <div className="zr-card">
+              <p className="zr-kicker">Ranking do mês</p>
+              <h3 className="zr-section-title" style={{ marginBottom: '16px' }}>Desempenho por motorista</h3>
+              {statsLoading ? (
+                <p className="zr-meta">A carregar estatísticas...</p>
+              ) : driverStats.length === 0 ? (
+                <p className="zr-meta">Sem motoristas associados a esta frota.</p>
+              ) : (
+                <div className="zr-list">
+                  {driverStats.map((stat, index) => (
+                    <div key={stat.driver_id} className="zr-list-item" style={{ alignItems: 'flex-start' }}>
+                      <div className="flex items-start gap-3">
+                        <span className="zr-chip zr-chip--muted">#{index + 1}</span>
+                        <div>
+                          <strong style={{ display: 'block' }}>{stat.driver_name}</strong>
+                          <span className="zr-meta">
+                            {stat.car_plate} · acordo {stat.agreement_type} ({stat.agreement_status})
+                          </span>
+                          {stat.weekly_fee_kz > 0 && (
+                            <span className="zr-meta" style={{ display: 'block' }}>
+                              Taxa semanal: {Number(stat.weekly_fee_kz).toLocaleString('pt-AO')} Kz
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <strong style={{ display: 'block' }}>{Number(stat.gross_kz).toLocaleString('pt-AO')} Kz</strong>
+                        <span className="zr-meta">
+                          {Number(stat.rides_count)} corridas · média {Math.round(Number(stat.avg_price_kz)).toLocaleString('pt-AO')} Kz
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -418,21 +562,6 @@ const FleetDashboard: React.FC<FleetDashboardProps> = ({ ownerId, ownerName }) =
     </div>
   );
 };
-
-function isInBlackoutWindow(start: string, end: string) {
-  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Luanda' }));
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  const [startHour = 0, startMinute = 0] = start.split(':').map(Number);
-  const [endHour = 0, endMinute = 0] = end.split(':').map(Number);
-  const startMinutes = startHour * 60 + startMinute;
-  const endMinutes = endHour * 60 + endMinute;
-
-  if (startMinutes <= endMinutes) {
-    return currentMinutes >= startMinutes && currentMinutes < endMinutes;
-  }
-
-  return currentMinutes >= startMinutes || currentMinutes < endMinutes;
-}
 
 function createWhiteCarMarkerElement() {
   const el = document.createElement('div');

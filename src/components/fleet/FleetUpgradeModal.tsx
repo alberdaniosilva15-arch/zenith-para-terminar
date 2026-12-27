@@ -39,71 +39,37 @@ const FleetUpgradeModal: React.FC<FleetUpgradeModalProps> = ({ fleetId, onClose,
     setLoading(true);
     setErrorMsg(null);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Sessão expirada. Faz login novamente.');
-
-      const { count: activeCars } = await supabase
-        .from('fleet_cars')
-        .select('id', { count: 'exact', head: true })
-        .eq('fleet_id', fleetId)
-        .eq('active', true);
-
-      const carsCount = activeCars ?? 0;
-      const pricePerCar = plan === 'elite' ? 12000 : plan === 'pro' ? 5000 : 0;
-      const totalAmount = pricePerCar * Math.max(carsCount, 1);
-
-      if (totalAmount > 0) {
-        // 1. Validar saldo na carteira
-        const { data: wallet } = await supabase
-          .from('wallets')
-          .select('balance')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        const currentBalance = Number(wallet?.balance ?? 0);
-        if (currentBalance < totalAmount) {
+      const { data, error } = await supabase.rpc('fleet_change_plan', {
+        p_fleet_id: fleetId,
+        p_plan: plan,
+      });
+      if (error) throw error;
+      const result = (data ?? {}) as {
+        success?: boolean;
+        reason?: string;
+        required_kz?: number;
+        balance_kz?: number;
+        max_cars?: number;
+        active_cars?: number;
+      };
+      if (!result.success) {
+        if (result.reason === 'insufficient_funds') {
           throw new Error(
-            `Saldo insuficiente. Necessitas de ${totalAmount.toLocaleString('pt-AO')} Kz (Saldo actual: ${currentBalance.toLocaleString('pt-AO')} Kz). Recarrega a tua carteira.`
+            `Saldo insuficiente. Necessitas de ${Number(result.required_kz ?? 0).toLocaleString('pt-AO')} Kz (saldo actual: ${Number(result.balance_kz ?? 0).toLocaleString('pt-AO')} Kz). Recarrega a tua carteira.`
           );
         }
-
-        // 2. Deduzir saldo da carteira
-        await supabase
-          .from('wallets')
-          .update({ balance: currentBalance - totalAmount })
-          .eq('user_id', user.id);
-
-        // 3. Registar transação financeira
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'fleet_subscription',
-          amount: -totalAmount,
-          description: `Assinatura Plano ${plan.toUpperCase()} para Frota (${carsCount} viaturas)`,
-          status: 'completed',
-        });
+        if (result.reason === 'max_cars_exceeded') {
+          throw new Error(
+            `O plano escolhido permite no máximo ${result.max_cars} viaturas activas e tens ${result.active_cars}. Desactiva viaturas antes de mudar de plano.`
+          );
+        }
+        throw new Error(result.reason || 'Não foi possível alterar o plano.');
       }
-
-      await supabase.from('fleet_subscriptions').upsert({
-        fleet_id: fleetId,
-        plan,
-        max_cars: plan === 'free' ? 2 : 999,
-        price_per_car_kz: pricePerCar,
-        started_at: new Date().toISOString(),
-      }, { onConflict: 'fleet_id' });
-
-      await supabase.from('fleet_billing_events').insert({
-        fleet_id: fleetId,
-        plan,
-        amount_kz: totalAmount,
-        cars_count: carsCount,
-        billing_month: new Date().toISOString(),
-      });
-
       await onSaved();
       onClose();
     } catch (err: any) {
       console.error('[FleetUpgradeModal.handleSave]', err);
-      setErrorMsg(err.message || 'Erro ao processar upgrade de plano');
+      setErrorMsg(err?.message || 'Erro ao processar upgrade de plano');
     } finally {
       setLoading(false);
     }

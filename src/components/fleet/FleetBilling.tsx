@@ -84,6 +84,30 @@ export default function FleetBilling({ fleetId }: FleetBillingProps) {
     .reduce((sum, entry) => sum + Number(entry.amount_kz ?? 0), 0);
   const costPerCar = carsCount > 0 ? totalSpentThisMonth / carsCount : 0;
 
+  const handleExportCsv = () => {
+    if (!ledger.length) return;
+    const esc = (value: string | number | null | undefined) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      ['billing_month', 'plan', 'cars_count', 'amount_kz', 'created_at'].map(esc).join(','),
+      ...ledger.map((entry) => [
+        (entry.billing_month ?? '').slice(0, 10),
+        entry.plan,
+        entry.cars_count,
+        entry.amount_kz,
+        entry.created_at,
+      ].map(esc).join(',')),
+    ];
+    const blob = new Blob([`\ufeff${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `zenith_frota_${fleetId.slice(0, 8)}_faturacao.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleDownload = async () => {
     if (!ledger.length) return;
 
@@ -117,13 +141,22 @@ export default function FleetBilling({ fleetId }: FleetBillingProps) {
               Resumo financeiro preparado para operação diária e controlo por carro.
             </p>
           </div>
-          <button
-            onClick={() => void handleDownload()}
-            disabled={downloading || !ledger.length}
-            className="rounded-full bg-primary px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-40"
-          >
-            {downloading ? 'A gerar PDF...' : 'Download PDF'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={handleExportCsv}
+              disabled={!ledger.length}
+              className="rounded-full border border-white/15 bg-surface-container px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white/80 disabled:opacity-40"
+            >
+              Exportar CSV
+            </button>
+            <button
+              onClick={() => void handleDownload()}
+              disabled={downloading || !ledger.length}
+              className="rounded-full bg-primary px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-40"
+            >
+              {downloading ? 'A gerar PDF...' : 'Download PDF'}
+            </button>
+          </div>
         </div>
       </div>
 

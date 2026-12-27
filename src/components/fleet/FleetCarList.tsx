@@ -6,9 +6,12 @@ interface FleetCarListProps {
   driverNames: Record<string, string>;
   agreementByCarId: Record<string, FleetDriverAgreementRecord | undefined>;
   onTrackCar?: (carId: string) => void;
+  onToggleActive?: (car: FleetCarRecord) => void;
+  onUnassign?: (car: FleetCarRecord) => void;
+  busyCarId?: string | null;
 }
 
-const FleetCarList: React.FC<FleetCarListProps> = ({ cars, driverNames, agreementByCarId, onTrackCar }) => {
+const FleetCarList: React.FC<FleetCarListProps> = ({ cars, driverNames, agreementByCarId, onTrackCar, onToggleActive, onUnassign, busyCarId }) => {
   if (cars.length === 0) {
     return (
       <div className="rounded-[2rem] border border-white/10 bg-surface-container p-5 text-sm text-white/60">
@@ -50,14 +53,34 @@ const FleetCarList: React.FC<FleetCarListProps> = ({ cars, driverNames, agreemen
               </div>
             </div>
 
-            {onTrackCar && (
-              <button
-                onClick={() => onTrackCar(car.id)}
-                className="mt-3 w-full rounded-2xl bg-surface-container border border-white/10 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest hover:bg-surface-2 transition-colors"
-              >
-                <span className="material-symbols-outlined" style={{fontSize: 'inherit', verticalAlign: 'middle'}}>location_on</span> Rastrear no mapa
-              </button>
-            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {onTrackCar && (
+                <button
+                  onClick={() => onTrackCar(car.id)}
+                  className="flex-1 min-w-[130px] rounded-2xl bg-surface-container border border-white/10 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest hover:bg-surface-2 transition-colors"
+                >
+                  <span className="material-symbols-outlined" style={{fontSize: 'inherit', verticalAlign: 'middle'}}>location_on</span> Rastrear
+                </button>
+              )}
+              {onToggleActive && (
+                <button
+                  onClick={() => onToggleActive(car)}
+                  disabled={busyCarId === car.id}
+                  className="flex-1 min-w-[130px] rounded-2xl bg-surface-container border border-white/10 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest hover:bg-surface-2 transition-colors disabled:opacity-40"
+                >
+                  {car.active ? 'Desactivar' : 'Activar'}
+                </button>
+              )}
+              {onUnassign && car.driver_id && (
+                <button
+                  onClick={() => onUnassign(car)}
+                  disabled={busyCarId === car.id}
+                  className="flex-1 min-w-[130px] rounded-2xl bg-red-500/10 border border-red-500/20 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-red-300 hover:bg-red-500/20 transition-colors disabled:opacity-40"
+                >
+                  Remover motorista
+                </button>
+              )}
+            </div>
           </div>
         );
       })}
