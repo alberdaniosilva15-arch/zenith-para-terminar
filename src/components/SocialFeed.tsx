@@ -225,7 +225,23 @@ const SocialFeed: React.FC<{ userId: string; userName: string; role: UserRole }>
   };
 
   return (
-    <div className="zr-app" style={{ minHeight: '100vh', paddingBottom: '120px' }}>
+    <div className="zr-app social-feed-root" style={{ minHeight: '100vh', paddingBottom: '120px' }}>
+      {/* Fundo em vídeo (mesmo emblema do login) — decorativo, não interfere com toques */}
+      <div className="social-video-bg" aria-hidden="true">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster="/zenith-emblem-social-poster.webp"
+        >
+          <source src="/zenith-emblem-social.mp4" type="video/mp4" />
+        </video>
+        <div className="social-video-bg-overlay" />
+      </div>
+
+      <div className="social-feed-content">
       <header className="zr-header">
         <p className="zr-kicker">Comunidade</p>
         <h2 className="zr-section-title">Feed Zenith</h2>
@@ -375,6 +391,7 @@ const SocialFeed: React.FC<{ userId: string; userName: string; role: UserRole }>
             );
           })
         )}
+      </div>
       </div>
     </div>
   );

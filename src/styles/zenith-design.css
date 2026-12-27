@@ -1819,3 +1819,43 @@
 }
 
 .login-body .zr-alert-box { margin-bottom: 16px; }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SOCIAL — vídeo do emblema como fundo (não intercepta toques)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.social-feed-root { position: relative; }
+.social-feed-content { position: relative; z-index: 2; }
+.social-video-bg {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000;
+}
+.social-video-bg video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 100%;
+  min-height: 100%;
+  width: auto;
+  height: auto;
+  transform: translate(-50%, -50%) scale(1.15);
+  object-fit: cover;
+  opacity: 0.38;
+  filter: saturate(0.85) contrast(1.05);
+}
+.social-video-bg-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.72) 62%, rgba(0, 0, 0, 0.90) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.85) 100%);
+}
