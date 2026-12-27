@@ -41,7 +41,7 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
       {/* 1. Cabeçalho com Info do Passageiro e Preço */}
       <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-12 h-12 rounded-2xl golden-gradient text-black flex items-center justify-center font-headline font-black text-xl shadow-md flex-shrink-0">
+          <div className="w-12 h-12 rounded-2xl golden-gradient text-white flex items-center justify-center font-headline font-black text-xl shadow-md flex-shrink-0">
             {passengerName.charAt(0).toUpperCase()}
           </div>
           <div className="overflow-hidden">
@@ -81,7 +81,7 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
       {/* 3. Acção Principal do Motorista (Destaque ergonómico) */}
       <button
         onClick={() => onAdvanceStatus(currentAction.next)}
-        className="w-full py-4 px-4 rounded-2xl golden-gradient text-black font-headline font-black text-sm uppercase tracking-wider shadow-glow gold-box-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
+        className="w-full py-4 px-4 rounded-2xl golden-gradient text-white font-headline font-black text-sm uppercase tracking-wider shadow-glow gold-box-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
       >
         <span className="material-symbols-outlined text-xl">{currentAction.icon}</span>
         <span>{currentAction.label}</span>

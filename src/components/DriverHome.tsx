@@ -615,7 +615,7 @@ const DriverHome: React.FC<DriverHomeProps> = ({
                 type="button"
                 onClick={goOnline}
                 disabled={isSwitchingOnline}
-                className="champagne-gold-cta w-full py-4 rounded-2xl font-black text-sm uppercase tracking-widest text-black flex items-center justify-center gap-2.5 transition duration-200 active:scale-[0.98] shadow-xl cursor-pointer"
+                className="champagne-gold-cta w-full py-4 rounded-2xl font-black text-sm uppercase tracking-widest text-white flex items-center justify-center gap-2.5 transition duration-200 active:scale-[0.98] shadow-xl cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[22px]">bolt</span>
                 <span>{isSwitchingOnline ? 'A CONECTAR...' : 'FICAR ONLINE AGORA'}</span>

@@ -150,7 +150,7 @@ export default function DriverRecharge({ onClose, onSuccess }: DriverRechargePro
                 </button>
                 <button
                   onClick={() => void handleCreateRecharge()}
-                  className="flex-1 py-3 bg-primary text-black rounded-xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-colors"
+                  className="flex-1 py-3 bg-primary text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-colors"
                 >
                   Gerar Código
                 </button>
@@ -186,7 +186,7 @@ export default function DriverRecharge({ onClose, onSuccess }: DriverRechargePro
 
               <button
                 onClick={onSuccess}
-                className="w-full py-3 bg-primary text-black rounded-xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-colors"
+                className="w-full py-3 bg-primary text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-colors"
               >
                 Concluir
               </button>

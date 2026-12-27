@@ -141,7 +141,7 @@ const DriverCopilot: React.FC<DriverCopilotProps> = ({
           </div>
           <button
             onClick={() => setIsAsking(true)}
-            className="text-[10px] font-black uppercase tracking-widest text-black bg-primary px-3 py-1.5 rounded-full hover:bg-primary/90 transition-colors"
+            className="text-[10px] font-black uppercase tracking-widest text-white bg-primary px-3 py-1.5 rounded-full hover:bg-primary/90 transition-colors"
           >
             Perguntar à IA
           </button>
@@ -208,7 +208,7 @@ const DriverCopilot: React.FC<DriverCopilotProps> = ({
             <button
               onClick={() => void handleAskKaze()}
               disabled={loadingAi}
-              className="bg-primary text-black font-black px-4 py-2 rounded-xl text-xs uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50"
+              className="bg-primary text-white font-black px-4 py-2 rounded-xl text-xs uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50"
             >
               {loadingAi ? '...' : 'Enviar'}
             </button>

@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { UserRole } from '../types';
 import { hasRecoveryType, sanitizeRedirectTarget } from '../lib/authUtils';
+import { useTheme } from '../contexts/ThemeContext';
 
 type Screen = 'signin' | 'signup' | 'forgot' | 'reset';
 
@@ -34,6 +35,7 @@ function buildAuthRedirectUrl(): string {
 
 const Login: React.FC = () => {
   const { signIn, signUp, signInWithGoogle, signInAsLocalGuest } = useAuth();
+  const { theme, toggle: toggleTema, isTransitioning } = useTheme();
 
   const [screen, setScreen] = useState<Screen>(() => (
     hasRecoveryType(window.location.search, window.location.hash) ? 'reset' : 'signin'
@@ -45,6 +47,7 @@ const Login: React.FC = () => {
   const [role, setRole] = useState<UserRole>(UserRole.PASSENGER);
   const [authRole, setAuthRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const isPasswordRole = true;
@@ -311,35 +314,85 @@ const Login: React.FC = () => {
 
 
 
+  const GOOGLE_ICON = (
+    <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+    </svg>
+  );
+
   return (
-    <div className="zr-shell">
+    <div className="zr-shell zr-shell--login">
+      <button
+        type="button"
+        onClick={toggleTema}
+        disabled={isTransitioning}
+        aria-label={theme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+        title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
+        className="zr-theme-fab liquid-glass-subcard"
+      >
+        <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+          {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+        </span>
+      </button>
       <div className="zr-app zr-app--login">
-        <main className="zr-main" style={{ paddingTop: '20px', paddingBottom: '20px' }}>
-          <section className="zr-card zr-card--hero">
-            <div className="flex justify-center mb-6 mt-2">
-              <video 
-                src="/zenith-emblem-loop.mp4" 
-                autoPlay 
-                loop 
-                muted 
+        <main className="zr-main login-main">
+          <section className="login-hero">
+            <div className="login-emblem">
+              <video
+                src="/zenith-emblem-loop.mp4"
+                autoPlay
+                loop
+                muted
                 playsInline
                 preload="metadata"
-                className="w-[160px] h-auto object-contain drop-shadow-[0_0_25px_rgba(241, 241, 241, 0.4)]" 
-                style={{ backgroundColor: 'transparent' }}
+                aria-label="Emblema Zenith Ride"
               />
             </div>
-            <p className="zr-kicker" style={{ textAlign: 'center' }}>Acesso Zenith</p>
-            <h1 className="zr-title" style={{ textAlign: 'center' }}>Introduz as tuas<br/>credenciais</h1>
-            <p className="zr-subtitle" style={{ textAlign: 'center' }}>
-              Fluxo completo de entrada, registo, recuperação, redefinição, Google e escolha de papel.
-            </p>
-            <div className="zr-tabs" style={{ marginTop: '18px' }}>
-              <button onClick={() => switchScreen('signin')} className={`zr-tab ${screen === 'signin' ? 'is-active' : ''}`}>Entrar</button>
-              <button onClick={() => switchScreen('signup')} className={`zr-tab ${screen === 'signup' ? 'is-active' : ''}`}>Criar conta</button>
-              <button onClick={() => switchScreen('forgot')} className={`zr-tab ${screen === 'forgot' ? 'is-active' : ''}`}>Recuperar</button>
+
+            <div className="login-kicker">
+              <span aria-hidden="true" />
+              <p>Acesso Zenith</p>
+              <span aria-hidden="true" />
             </div>
 
-            <div className="zr-stack" style={{ marginTop: '18px' }}>
+            <h1 className="login-title">Introduz as tuas<br />credenciais</h1>
+            <p className="login-subtitle">
+              Fluxo completo de entrada, registo, recuperação,<br />
+              redefinição, Google e escolha de papel.
+            </p>
+
+            <div className="login-tabs" role="tablist" aria-label="Modo de acesso">
+              <button
+                role="tab"
+                aria-selected={screen === 'signin'}
+                onClick={() => switchScreen('signin')}
+                className={`login-tab ${screen === 'signin' ? 'is-active' : ''}`}
+              >
+                Entrar
+              </button>
+              <button
+                role="tab"
+                aria-selected={screen === 'signup'}
+                onClick={() => switchScreen('signup')}
+                className={`login-tab ${screen === 'signup' ? 'is-active' : ''}`}
+              >
+                Criar Conta
+              </button>
+              <span className="login-tabs-sep" aria-hidden="true" />
+              <button
+                role="tab"
+                aria-selected={screen === 'forgot'}
+                onClick={() => switchScreen('forgot')}
+                className={`login-tab ${screen === 'forgot' ? 'is-active' : ''}`}
+              >
+                Recuperar
+              </button>
+            </div>
+
+            <div className="login-body">
               {error && (
                 <div className="zr-alert-box zr-alert-box--danger">
                   <p className="zr-note" style={{ color: '#fda4af' }}>{error}</p>
@@ -353,34 +406,79 @@ const Login: React.FC = () => {
 
               {screen === 'signin' && (
                 <section>
-                  <p className="zr-label">Entrar como</p>
-                  <div className="zr-role-grid">
-                    <button onClick={() => setAuthRole(UserRole.PASSENGER)} className={`zr-role-card ${authRole === UserRole.PASSENGER || !authRole ? 'is-active' : ''}`}>
-                      <span className="material-symbols-outlined">person</span> Passageiro
+                  <p className="login-label">Entrar como</p>
+                  <div className="login-role-grid">
+                    <button
+                      onClick={() => setAuthRole(UserRole.PASSENGER)}
+                      className={`login-role-card ${authRole === UserRole.PASSENGER || !authRole ? 'is-active' : ''}`}
+                    >
+                      <span className="material-symbols-outlined">person</span>
+                      <span>Passageiro</span>
                     </button>
-                    <button onClick={() => setAuthRole(UserRole.DRIVER)} className={`zr-role-card ${authRole === UserRole.DRIVER ? 'is-active' : ''}`}>
-                      <span className="material-symbols-outlined">two_wheeler</span> Motorista
+                    <button
+                      onClick={() => setAuthRole(UserRole.DRIVER)}
+                      className={`login-role-card ${authRole === UserRole.DRIVER ? 'is-active' : ''}`}
+                    >
+                      <span className="material-symbols-outlined">two_wheeler</span>
+                      <span>Motorista</span>
                     </button>
-                    <button onClick={() => setAuthRole(UserRole.FLEET_OWNER)} className={`zr-role-card ${authRole === UserRole.FLEET_OWNER ? 'is-active' : ''}`}>
-                      <span className="material-symbols-outlined">apartment</span> Frota
+                    <button
+                      onClick={() => setAuthRole(UserRole.FLEET_OWNER)}
+                      className={`login-role-card ${authRole === UserRole.FLEET_OWNER ? 'is-active' : ''}`}
+                    >
+                      <span className="material-symbols-outlined">apartment</span>
+                      <span>Frota</span>
                     </button>
                   </div>
-                  <div className="zr-stack" style={{ marginTop: '16px' }}>
+
+                  <div className="login-form">
                     <div>
-                      <label className="zr-label">Email</label>
-                      <input
-                        className="zr-input"
-                        placeholder="o.teu.email@exemplo.com"
-                        value={email}
-                        onChange={e => setEmail(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="zr-label">Palavra-passe</label>
-                      <input className="zr-input" type="password" placeholder="A tua palavra-passe" value={password} onChange={e => setPassword(e.target.value)} />
+                      <label className="login-label" htmlFor="login-email">Email</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">mail</span>
+                        <input
+                          id="login-email"
+                          className="login-input"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          placeholder="o.teu.email@exemplo.com"
+                          value={email}
+                          onChange={e => setEmail(e.target.value)}
+                        />
+                      </div>
                     </div>
 
-                    <button onClick={handleSignIn} disabled={loading} className="zr-button zr-button--block">Entrar com Palavra-passe</button>
+                    <div>
+                      <label className="login-label" htmlFor="login-password">Palavra-passe</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">lock</span>
+                        <input
+                          id="login-password"
+                          className="login-input login-input--password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          placeholder="A tua palavra-passe"
+                          value={password}
+                          onChange={e => setPassword(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="login-eye"
+                          onClick={() => setShowPassword(v => !v)}
+                          aria-label={showPassword ? 'Esconder palavra-passe' : 'Mostrar palavra-passe'}
+                        >
+                          <span className="material-symbols-outlined">
+                            {showPassword ? 'visibility' : 'visibility_off'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <button onClick={handleSignIn} disabled={loading} className="login-cta">
+                      <span>{loading ? 'A entrar…' : 'Entrar com Palavra-passe'}</span>
+                      <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                    </button>
 
                     {!isPasswordAuthRole && (
                       <button onClick={handleSendMagicLink} disabled={loading} className="zr-button zr-button--ghost zr-button--block" style={{ marginTop: '4px', fontSize: '11px' }}>
@@ -388,26 +486,20 @@ const Login: React.FC = () => {
                       </button>
                     )}
 
-                    <div className="relative flex items-center py-2">
-                      <div className="zr-or-line flex-grow border-t"></div>
-                      <span className="zr-or-text flex-shrink-0 mx-4 text-sm">ou</span>
-                      <div className="zr-or-line flex-grow border-t"></div>
+                    <div className="login-or" aria-hidden="true">
+                      <span />
+                      <p>ou</p>
+                      <span />
                     </div>
 
-                    <button 
-                      onClick={() => handleGoogleAuth(authRole || UserRole.PASSENGER)} 
-                      disabled={loading} 
-                      className="zr-button zr-button--secondary zr-button--block flex items-center justify-center gap-2"
+                    <button
+                      onClick={() => handleGoogleAuth(authRole || UserRole.PASSENGER)}
+                      disabled={loading}
+                      className="login-google"
                     >
-                      <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#e9e9e9"/>
-                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                      </svg>
-                      Continuar com Google
+                      {GOOGLE_ICON}
+                      <span>Continuar com Google</span>
                     </button>
-
                     <button onClick={() => switchScreen('reset')} className="zr-button zr-button--ghost zr-button--block">
                       Redefinir password
                     </button>
@@ -417,51 +509,66 @@ const Login: React.FC = () => {
 
               {screen === 'signup' && (
                 <section>
-                  <p className="zr-label">Criar conta como</p>
-                  <div className="zr-role-grid">
-                    <button onClick={() => setRole(UserRole.PASSENGER)} className={`zr-role-card ${role === UserRole.PASSENGER ? 'is-active' : ''}`}>
-                      <span className="material-symbols-outlined">person</span> Passageiro
+                  <p className="login-label">Criar conta como</p>
+                  <div className="login-role-grid">
+                    <button
+                      onClick={() => setRole(UserRole.PASSENGER)}
+                      className={`login-role-card ${role === UserRole.PASSENGER ? 'is-active' : ''}`}
+                    >
+                      <span className="material-symbols-outlined">person</span>
+                      <span>Passageiro</span>
                     </button>
-                    <button onClick={() => setRole(UserRole.DRIVER)} className={`zr-role-card ${role === UserRole.DRIVER ? 'is-active' : ''}`}>
-                      <span className="material-symbols-outlined">two_wheeler</span> Motorista
+                    <button
+                      onClick={() => setRole(UserRole.DRIVER)}
+                      className={`login-role-card ${role === UserRole.DRIVER ? 'is-active' : ''}`}
+                    >
+                      <span className="material-symbols-outlined">two_wheeler</span>
+                      <span>Motorista</span>
                     </button>
-                    <button onClick={() => setRole(UserRole.FLEET_OWNER)} className={`zr-role-card ${role === UserRole.FLEET_OWNER ? 'is-active' : ''}`}>
-                      <span className="material-symbols-outlined">apartment</span> Frota
+                    <button
+                      onClick={() => setRole(UserRole.FLEET_OWNER)}
+                      className={`login-role-card ${role === UserRole.FLEET_OWNER ? 'is-active' : ''}`}
+                    >
+                      <span className="material-symbols-outlined">apartment</span>
+                      <span>Frota</span>
                     </button>
                   </div>
-                  <div className="zr-stack" style={{ marginTop: '16px' }}>
+                  <div className="login-form">
                     <div>
-                      <label className="zr-label">Nome completo</label>
-                      <input className="zr-input" placeholder="Mario Bento" value={name} onChange={e => setName(e.target.value)} />
+                      <label className="login-label" htmlFor="signup-name">Nome completo</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">badge</span>
+                        <input id="signup-name" className="login-input" placeholder="Mario Bento" value={name} onChange={e => setName(e.target.value)} />
+                      </div>
                     </div>
                     <div>
-                      <label className="zr-label">Email</label>
-                      <input className="zr-input" placeholder="mario@zenithride.ao" value={email} onChange={e => setEmail(e.target.value)} />
+                      <label className="login-label" htmlFor="signup-email">Email</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">mail</span>
+                        <input id="signup-email" className="login-input" type="email" autoComplete="email" placeholder="mario@zenithride.ao" value={email} onChange={e => setEmail(e.target.value)} />
+                      </div>
                     </div>
                     <div>
-                      <label className="zr-label">Palavra-passe</label>
-                      <input className="zr-input" type="password" placeholder="Mínimo de 6 caracteres" value={password} onChange={e => setPassword(e.target.value)} />
+                      <label className="login-label" htmlFor="signup-password">Palavra-passe</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">lock</span>
+                        <input id="signup-password" className="login-input" type="password" autoComplete="new-password" placeholder="Mínimo de 6 caracteres" value={password} onChange={e => setPassword(e.target.value)} />
+                      </div>
                     </div>
-                    <button onClick={handleSignUp} disabled={loading} className="zr-button zr-button--block">Criar conta</button>
+                    <button onClick={handleSignUp} disabled={loading} className="login-cta">
+                      <span>{loading ? 'A criar conta…' : 'Criar conta'}</span>
+                      <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                    </button>
 
-                    <div className="relative flex items-center py-2">
-                      <div className="zr-or-line flex-grow border-t"></div>
-                      <span className="zr-or-text flex-shrink-0 mx-4 text-sm">ou</span>
-                      <div className="zr-or-line flex-grow border-t"></div>
+                    <div className="login-or" aria-hidden="true">
+                      <span />
+                      <p>ou</p>
+                      <span />
                     </div>
 
-                    <button 
-                      onClick={() => handleGoogleAuth(role)} 
-                      disabled={loading} 
-                      className="zr-button zr-button--secondary zr-button--block flex items-center justify-center gap-2"
-                    >
-                      <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#e9e9e9"/>
-                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                      </svg>
-                      Continuar com Google
+                    <button onClick={() => handleGoogleAuth(role)} disabled={loading} className="login-google">
+                      {GOOGLE_ICON}
+                      <span>Continuar com Google</span>
                     </button>
                   </div>
                 </section>
@@ -469,35 +576,49 @@ const Login: React.FC = () => {
 
               {screen === 'forgot' && (
                 <section>
-                  <div className="zr-stack">
+                  <div className="login-form">
                     <div>
-                      <label className="zr-label">Email de recuperação</label>
-                      <input className="zr-input" placeholder="exemplo@zenithride.ao" value={email} onChange={e => setEmail(e.target.value)} />
+                      <label className="login-label" htmlFor="forgot-email">Email de recuperação</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">mail</span>
+                        <input id="forgot-email" className="login-input" type="email" placeholder="exemplo@zenithride.ao" value={email} onChange={e => setEmail(e.target.value)} />
+                      </div>
                     </div>
                     <p className="zr-copy">
                       Iremos enviar um link para definires uma nova palavra-passe. Apenas para Motoristas e Frotas.
                     </p>
-                    <button onClick={handleForgotPassword} disabled={loading} className="zr-button zr-button--block">Enviar recuperação</button>
+                    <button onClick={handleForgotPassword} disabled={loading} className="login-cta">
+                      <span>Enviar recuperação</span>
+                      <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                    </button>
                   </div>
                 </section>
               )}
 
               {screen === 'reset' && (
                 <section>
-                  <div className="zr-stack">
+                  <div className="login-form">
                     <div>
-                      <label className="zr-label">Nova palavra-passe</label>
-                      <input className="zr-input" type="password" placeholder="Mínimo 6 caracteres" value={password} onChange={e => setPassword(e.target.value)} />
+                      <label className="login-label" htmlFor="reset-password">Nova palavra-passe</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">lock</span>
+                        <input id="reset-password" className="login-input" type="password" placeholder="Mínimo 6 caracteres" value={password} onChange={e => setPassword(e.target.value)} />
+                      </div>
                     </div>
                     <div>
-                      <label className="zr-label">Confirmar palavra-passe</label>
-                      <input className="zr-input" type="password" placeholder="Repete a palavra-passe" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+                      <label className="login-label" htmlFor="reset-confirm">Confirmar palavra-passe</label>
+                      <div className="login-field">
+                        <span className="material-symbols-outlined login-field-icon">lock</span>
+                        <input id="reset-confirm" className="login-input" type="password" placeholder="Repete a palavra-passe" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+                      </div>
                     </div>
-                    <button onClick={handleResetPassword} disabled={loading} className="zr-button zr-button--block">Atualizar password</button>
+                    <button onClick={handleResetPassword} disabled={loading} className="login-cta">
+                      <span>Atualizar password</span>
+                      <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                    </button>
                   </div>
                 </section>
               )}
-
             </div>
           </section>
         </main>
@@ -505,10 +626,6 @@ const Login: React.FC = () => {
     </div>
   );
 };
-
-
-
-
 
 function persistRoleIntent(role: UserRole | null): void {
   if (typeof window === 'undefined') {

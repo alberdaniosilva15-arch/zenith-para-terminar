@@ -272,7 +272,7 @@ export const SettingsTab: React.FC = () => {
                 <button
                   onClick={() => void fetchIaModels()}
                   disabled={iaLoading}
-                  className="px-4 py-2 border border-primary/30 rounded text-primary hover:bg-primary hover:text-[#000000] transition-colors text-xs uppercase tracking-widest disabled:opacity-50"
+                  className="px-4 py-2 border border-primary/30 rounded text-primary hover:bg-primary hover:text-white transition-colors text-xs uppercase tracking-widest disabled:opacity-50"
                 >
                   {iaLoading ? '...' : 'Ligar'}
                 </button>
@@ -295,7 +295,7 @@ export const SettingsTab: React.FC = () => {
           <div className="flex items-center gap-4 mt-5">
             <button
               onClick={saveIaSettings}
-              className="px-5 py-2 bg-primary text-[#000000] rounded font-bold text-xs uppercase tracking-widest hover:bg-primary-fixed transition-colors"
+              className="px-5 py-2 bg-primary text-white rounded font-bold text-xs uppercase tracking-widest hover:bg-primary-fixed transition-colors"
             >
               {iaSaved ? '✓ Guardado' : 'Guardar Modelo'}
             </button>

@@ -153,7 +153,7 @@ const FleetUpgradeModal: React.FC<FleetUpgradeModalProps> = ({ fleetId, onClose,
           <button
             onClick={handleSave}
             disabled={loading}
-            className="flex-1 py-3 rounded-2xl bg-primary text-black font-black text-[10px] uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50"
+            className="flex-1 py-3 rounded-2xl bg-primary text-white font-black text-[10px] uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50"
           >
             {loading ? 'A processar...' : 'Activar plano'}
           </button>

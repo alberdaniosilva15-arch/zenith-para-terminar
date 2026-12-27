@@ -135,7 +135,7 @@ export const MarketFinanceTab: React.FC = () => {
           </button>
           <button
             onClick={cyclePeriod}
-            className="px-4 py-2 bg-primary text-[#000000] font-label-md uppercase tracking-widest rounded font-bold hover:bg-primary-fixed transition-colors flex items-center gap-2 text-xs"
+            className="px-4 py-2 bg-primary text-white font-label-md uppercase tracking-widest rounded font-bold hover:bg-primary-fixed transition-colors flex items-center gap-2 text-xs"
             title="Alternar periodo entre 24H, 7D e 30D"
           >
             <span className="material-symbols-outlined text-sm">filter_alt</span> {activePeriodLabel}
@@ -150,7 +150,7 @@ export const MarketFinanceTab: React.FC = () => {
             onClick={() => setPeriod(option.id)}
             className={`px-3 py-1.5 rounded border text-xs font-bold tracking-widest uppercase transition-colors ${
               period === option.id
-                ? 'bg-primary text-[#000000] border-primary'
+                ? 'bg-primary text-white border-primary'
                 : 'border-primary/20 text-on-surface-variant hover:border-primary/50 hover:text-primary'
             }`}
           >

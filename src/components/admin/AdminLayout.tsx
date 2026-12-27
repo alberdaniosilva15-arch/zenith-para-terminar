@@ -27,7 +27,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, activeTab, o
   ];
 
   return (
-    <div className="bg-[#000000] text-on-surface font-body-md antialiased selection:bg-primary selection:text-[#000000] h-screen flex flex-col overflow-hidden">
+    <div className="bg-[#000000] text-on-surface font-body-md antialiased selection:bg-primary selection:text-white h-screen flex flex-col overflow-hidden">
       <nav className="hidden md:flex justify-between items-center h-14 w-full pl-72 pr-6 bg-[#000000]/90 backdrop-blur-xl border-b border-outline-variant/15 z-50 flex-shrink-0">
         <div className="flex items-center gap-xl">
           <span className="text-headline-lg font-headline-xl font-bold text-primary uppercase tracking-tight">ZENITH RIDE COMMAND</span>
@@ -83,7 +83,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, activeTab, o
             </div>
             <button 
               onClick={() => onTabChange('kaze')} 
-              className="w-full bg-primary text-[#000000] font-label-md uppercase tracking-widest py-2.5 rounded-md font-bold hover:bg-primary-fixed transition-colors text-xs active:scale-98"
+              className="w-full bg-primary text-white font-label-md uppercase tracking-widest py-2.5 rounded-md font-bold hover:bg-primary-fixed transition-colors text-xs active:scale-98"
             >
               MOBILIZAR RECURSOS
             </button>

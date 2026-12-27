@@ -208,7 +208,7 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
             type="button"
             onClick={isAuctionRide ? onConfirmAuction : () => onAcceptSearching(incomingRide.id)}
             disabled={actionLoading}
-            className="champagne-gold-cta py-4 rounded-2xl font-black text-xs uppercase tracking-wider text-black flex items-center justify-center gap-2 shadow-[0_4px_25px_rgba(226, 226, 226, 0.4)] transition active:scale-95 disabled:opacity-50 cursor-pointer hover:brightness-110"
+            className="champagne-gold-cta py-4 rounded-2xl font-black text-xs uppercase tracking-wider text-white flex items-center justify-center gap-2 shadow-[0_4px_25px_rgba(226, 226, 226, 0.4)] transition active:scale-95 disabled:opacity-50 cursor-pointer hover:brightness-110"
           >
             {actionLoading ? <Spinner /> : isAuctionRide ? 'CONFIRMAR' : 'ACEITAR CORRIDA'}
           </button>

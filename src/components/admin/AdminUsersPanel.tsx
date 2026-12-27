@@ -388,7 +388,7 @@ export default function AdminUsersPanel() {
               <button
                 onClick={() => void handleUpdateRole()}
                 disabled={updating}
-                className="mt-3 w-full rounded-2xl bg-primary px-4 py-3 text-[10px] font-black uppercase tracking-widest text-[#000000] disabled:opacity-50"
+                className="mt-3 w-full rounded-2xl bg-primary px-4 py-3 text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50"
               >
                 Guardar role
               </button>

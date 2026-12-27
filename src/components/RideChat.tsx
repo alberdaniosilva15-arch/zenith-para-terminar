@@ -342,7 +342,7 @@ export default function RideChat({
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-white/10 bg-[#18181b] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full golden-gradient flex items-center justify-center font-bold text-black text-sm shadow-md">
+            <div className="w-10 h-10 rounded-full golden-gradient flex items-center justify-center font-bold text-white text-sm shadow-md">
               {(peerName || 'P').charAt(0).toUpperCase()}
             </div>
             <div>
@@ -393,7 +393,7 @@ export default function RideChat({
                     isFailed
                       ? 'bg-red-950/60 text-red-200 border border-red-500/40 rounded-br-xs'
                       : isMe
-                        ? 'golden-gradient text-black font-semibold rounded-br-xs shadow-md'
+                        ? 'golden-gradient text-white font-semibold rounded-br-xs shadow-md'
                         : 'bg-white/10 text-white rounded-bl-xs border border-white/5'
                   } ${isSending ? 'opacity-70' : ''}`}
                 >
@@ -449,7 +449,7 @@ export default function RideChat({
           <button
             onClick={() => void send(text)}
             disabled={!text.trim()}
-            className="w-10 h-10 rounded-xl golden-gradient disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-black font-bold shadow-md active:scale-95 transition-all flex-shrink-0"
+            className="w-10 h-10 rounded-xl golden-gradient disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-white font-bold shadow-md active:scale-95 transition-all flex-shrink-0"
           >
             <span className="material-symbols-outlined text-lg">send</span>
           </button>

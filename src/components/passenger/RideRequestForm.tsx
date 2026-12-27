@@ -296,7 +296,7 @@ const RideRequestForm: React.FC<RideRequestFormProps> = ({
                   commitVehicleChange('moto');
                   setShowMotoWarning(false);
                 }}
-                className="champagne-gold-cta flex-1 py-3.5 rounded-full text-xs font-extrabold text-[#121212] transition active:scale-95 text-center"
+                className="champagne-gold-cta flex-1 py-3.5 rounded-full text-xs font-extrabold text-white transition active:scale-95 text-center"
               >
                 Entendido
               </button>
@@ -387,7 +387,7 @@ const RideRequestForm: React.FC<RideRequestFormProps> = ({
           {!showNegotiate ? (
             <div className="flex gap-2 mt-3">
               <button
-                className="champagne-gold-cta flex-1 py-2.5 rounded-full text-[11px] font-extrabold tracking-widest text-[#121212] text-center relative overflow-hidden"
+                className="champagne-gold-cta flex-1 py-2.5 rounded-full text-[11px] font-extrabold tracking-widest text-white text-center relative overflow-hidden"
                 onClick={() => onConfirmRideRequest(finalFare)}
                 disabled={timeLeft === 0}
               >
@@ -444,7 +444,7 @@ const RideRequestForm: React.FC<RideRequestFormProps> = ({
                     }
                   }}
                   disabled={!proposedPrice || parseInt(proposedPrice, 10) < 100}
-                  className="champagne-gold-cta flex-1 py-2.5 rounded-full text-[11px] font-extrabold tracking-widest text-[#121212] text-center relative overflow-hidden disabled:opacity-50"
+                  className="champagne-gold-cta flex-1 py-2.5 rounded-full text-[11px] font-extrabold tracking-widest text-white text-center relative overflow-hidden disabled:opacity-50"
                 >
                   LANÇAR {proposedPrice} KZ
                 </button>

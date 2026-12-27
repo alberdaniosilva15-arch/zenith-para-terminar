@@ -380,7 +380,7 @@ const AgoraCall: React.FC<AgoraCallProps> = ({ corridaId, userId, onEndCall, pee
         <div className="w-full max-w-sm bg-[#121214] border-2 border-primary/60 rounded-[2.5rem] p-6 shadow-2xl space-y-6 text-center animate-in zoom-in-95 duration-300">
           <div className="relative mx-auto w-24 h-24">
             <div className="absolute inset-0 rounded-full golden-gradient animate-ping opacity-30" />
-            <div className="relative w-24 h-24 rounded-full golden-gradient flex items-center justify-center text-black text-3xl font-black shadow-2xl">
+            <div className="relative w-24 h-24 rounded-full golden-gradient flex items-center justify-center text-white text-3xl font-black shadow-2xl">
               <span className="material-symbols-outlined text-4xl animate-bounce">ring_volume</span>
             </div>
           </div>
@@ -437,7 +437,7 @@ const AgoraCall: React.FC<AgoraCallProps> = ({ corridaId, userId, onEndCall, pee
     return (
       <button
         onClick={startCall}
-        className="flex items-center gap-2 golden-gradient px-4 py-3 rounded-2xl font-black text-[11px] uppercase tracking-wider shadow-glow gold-box-glow active:scale-95 luxury-transition w-full justify-center text-black"
+        className="flex items-center gap-2 golden-gradient px-4 py-3 rounded-2xl font-black text-[11px] uppercase tracking-wider shadow-glow gold-box-glow active:scale-95 luxury-transition w-full justify-center text-white"
       >
         <span className="material-symbols-outlined" style={{ fontSize: 18, fontVariationSettings: "'FILL' 1" }}>call</span>
         Ligar para {peerName ?? 'o utilizador'}

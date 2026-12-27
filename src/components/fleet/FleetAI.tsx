@@ -87,7 +87,7 @@ const FleetAI: React.FC<FleetAIProps> = ({ totalCars, activeCars, idleCars, driv
         <button
           onClick={() => void handleAsk()}
           disabled={loading}
-          className="bg-primary text-black font-black px-4 rounded-2xl text-xs uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center shrink-0"
+          className="bg-primary text-white font-black px-4 rounded-2xl text-xs uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center shrink-0"
         >
           {loading ? (
             <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
