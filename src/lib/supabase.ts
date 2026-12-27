@@ -27,7 +27,7 @@ const supabaseAnon = import.meta.env.VITE_SUPABASE_ANON_KEY;
 // 15 s é folgado para rede móvel angolana: hoje o PostgREST responde em ~0,42 s.
 // O valor existe para apanhar o caso patológico, não o caso lento.
 // -----------------------------------------------------------------------------
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 10000;
 
 const fetchComTecto: typeof fetch = (input, init) => {
   const controlador = new AbortController();

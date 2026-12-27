@@ -40,7 +40,9 @@ let autoRepairTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const ROLE_INTENT_STORAGE_KEY = 'auth_role_intent';
 const LEGACY_ROLE_INTENT_STORAGE_KEY = 'oauth_role_intent';
-const REST_FALLBACK_TIMEOUT_MS = 12000;
+const REST_FALLBACK_TIMEOUT_MS = 5000;
+const INIT_WATCHDOG_MS = 14000;
+const INIT_STEP_TIMEOUT_MS = 10000;
 const AUTH_REDIRECT_STORAGE_KEY = 'auth_redirect_target';
 
 function clearBrowserAuthStorage(): void {
@@ -169,12 +171,21 @@ async function fetchPublicRow<T>(path: string, accessToken: string): Promise<T |
     throw new Error('VITE_SUPABASE_URL ou VITE_SUPABASE_ANON_KEY em falta para fallback REST.');
   }
 
-  const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
-    headers: {
-      apikey: supabaseAnonKey,
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
+  // Sem tecto de tempo, uma ligação pendurada deixava o arranque preso minutos.
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 6000);
+  let response: Response;
+  try {
+    response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal: controller.signal,
+    });
+  } finally {
+    window.clearTimeout(timer);
+  }
 
   if (!response.ok) {
     const details = await response.text();
@@ -323,7 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // CORREÇÃO BUG 11: Promise encadeada correctamente — não resolve antes dos retries
   // ------------------------------------------------------------------
   const loadUserData = useCallback(async (userId: string, attempt = 0): Promise<void> => {
-    const MAX_ATTEMPTS = 4;
+    const MAX_ATTEMPTS = 3;
     const BASE_DELAY_MS = 250;
 
     while (attempt < MAX_ATTEMPTS) {
@@ -582,13 +593,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // ------------------------------------------------------------------
   useEffect(() => {
     let mounted = true;
+    let settled = false;
+
+    // Watchdog: nunca deixar o ecrã "A iniciar Zenith Ride..." preso. Se o
+    // arranque (rede/Supabase) não terminar em INIT_WATCHDOG_MS, solta a UI.
+    const watchdog = window.setTimeout(() => {
+      if (settled || !mounted) return;
+      console.warn('[AuthContext] init watchdog disparou — a libertar a UI');
+      setLoading(false);
+    }, INIT_WATCHDOG_MS);
 
     const init = async () => {
       try {
       // 1) Tentar detectar sessão diretamente a partir da URL (link mágico)
       try {
         if (typeof (supabase.auth as any).getSessionFromUrl === 'function') {
-          const res = await (supabase.auth as any).getSessionFromUrl();
+          const res = await timeoutAfter(Promise.resolve((supabase.auth as any).getSessionFromUrl()), 4000, 'getSessionFromUrl').catch(() => null);
           const urlSession = res?.data?.session;
           if (import.meta.env.DEV && urlSession?.user?.id) {
             console.debug('[AuthContext] urlSession detected for user:', urlSession.user.id);
@@ -597,7 +617,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (urlSession?.user) {
             syncSessionBoundary(urlSession);
             setAuthError(null);
-            await loadUserData(urlSession.user.id);
+            await timeoutAfter(loadUserData(urlSession.user.id), INIT_STEP_TIMEOUT_MS, 'loadUserData(url)').catch((e) => logError('AuthContext.loadUserData(url)', e));
             setLoading(false);
             isInitRef.current = true;
             // process pending auth event if any
@@ -610,7 +630,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 syncSessionBoundary(pending.newSession);
                 if (pending.newSession?.user) {
                   setAuthError(null);
-                  await loadUserData(pending.newSession.user.id);
+                  await timeoutAfter(loadUserData(pending.newSession.user.id), INIT_STEP_TIMEOUT_MS, 'loadUserData(pending)').catch((e) => logError('AuthContext.loadUserData(pending)', e));
                 } else {
                   clearSyncedUserState();
                 }
@@ -626,7 +646,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // 2) Fallback: recuperar sessão existente (localStorage)
-      const { data: { session: initialSession } } = await supabase.auth.getSession();
+      const { data: { session: initialSession } } = await timeoutAfter(supabase.auth.getSession(), 6000, 'getSession').catch(() => ({ data: { session: null } }));
       if (import.meta.env.DEV && initialSession?.user?.id) {
         console.debug('[AuthContext] initialSession loaded for user:', initialSession.user.id);
       }
@@ -636,7 +656,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (initialSession?.user) {
         syncSessionBoundary(initialSession);
         setAuthError(null);
-        await loadUserData(initialSession.user.id);
+        await timeoutAfter(loadUserData(initialSession.user.id), INIT_STEP_TIMEOUT_MS, 'loadUserData(init)').catch((e) => logError('AuthContext.loadUserData(init)', e));
       } else {
         // Restaurar sessão guest se existir no telemóvel / ambiente de teste local
         try {
@@ -661,7 +681,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           syncSessionBoundary(pending.newSession);
           if (pending.newSession?.user) {
             setAuthError(null);
-            await loadUserData(pending.newSession.user.id);
+            await timeoutAfter(loadUserData(pending.newSession.user.id), INIT_STEP_TIMEOUT_MS, 'loadUserData(pending)').catch((e) => logError('AuthContext.loadUserData(pending)', e));
           } else {
             clearSyncedUserState();
           }
@@ -679,6 +699,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
           setLoading(false);
         }
+      } finally {
+        settled = true;
+        window.clearTimeout(watchdog);
+        if (mounted) setLoading(false);
       }
     };
 
@@ -701,7 +725,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (newSession?.user) {
           setAuthError(null);
-          await loadUserData(newSession.user.id);
+          await timeoutAfter(loadUserData(newSession.user.id), INIT_STEP_TIMEOUT_MS, 'loadUserData(authEvent)').catch((e) => logError('AuthContext.loadUserData(authEvent)', e));
         } else {
           clearSyncedUserState();
           setAuthError(null);
@@ -713,6 +737,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       mounted = false;
+      window.clearTimeout(watchdog);
       subscription.unsubscribe();
     };
   }, [loadUserData, syncSessionBoundary, clearSyncedUserState]);
