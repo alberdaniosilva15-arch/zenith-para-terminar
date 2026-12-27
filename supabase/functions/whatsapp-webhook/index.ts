@@ -2370,9 +2370,22 @@ async function tratarPassageiro(
         // O passageiro está a mandar mensagem durante a corrida: o bot é o intermediário!
         const { data: rideData } = await supabaseAdmin
           .from('rides')
-          .select('driver_id')
+          .select('driver_id, passenger_id')
           .eq('id', sessao.ride_id)
           .maybeSingle();
+
+        // 1. Entregar no chat da corrida dentro da app do motorista (RideChat)
+        if (rideData?.passenger_id) {
+          const { error: msgErr } = await supabaseAdmin.from('ride_messages').insert({
+            ride_id: sessao.ride_id,
+            sender_id: rideData.passenger_id,
+            text: texto.trim().slice(0, 1000),
+            client_id: 'wa-' + (msg.msgId ?? crypto.randomUUID()),
+          });
+          if (msgErr && msgErr.code !== '23505') {
+            console.warn('[whatsapp-webhook] ride_messages insert falhou:', msgErr.message);
+          }
+        }
 
         if (rideData?.driver_id) {
           const { data: driverProfile } = await supabaseAdmin
@@ -2381,17 +2394,22 @@ async function tratarPassageiro(
             .eq('user_id', rideData.driver_id)
             .maybeSingle();
 
-          if (driverProfile?.phone) {
+          // 2. WhatsApp ao motorista só se o telefone for diferente do passageiro
+          //    (evita eco quando os dois perfis partilham o mesmo número).
+          const samePhone = driverProfile?.phone
+            ? normalizarTelefone(driverProfile.phone) === normalizarTelefone(telefone)
+            : false;
+          if (driverProfile?.phone && !samePhone) {
             await sendWhatsAppMessage(
               driverProfile.phone,
               `💬 *Mensagem do Passageiro (${msg.nome || 'Passageiro'}):*\n"${texto}"`,
             );
-            await sendWhatsAppMessage(
-              telefone,
-              `✅ A tua mensagem foi entregue ao motorista ${driverProfile.name || ''}:\n"${texto}"`,
-            );
-            return;
           }
+          await sendWhatsAppMessage(
+            telefone,
+            `✅ Mensagem entregue ao motorista ${driverProfile?.name || ''} no chat da app.`,
+          );
+          return;
         }
 
         await sendWhatsAppMessage(

@@ -7,6 +7,7 @@ import React, { Suspense, useState } from 'react';
 import RideChat from './RideChat';
 import type { RideState, LatLng } from '../types';
 import { RideStatus } from '../types';
+import { supabase } from '../lib/supabase';
 import { useAppStore } from '../store/useAppStore';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -30,6 +31,9 @@ const distMeters = (a: LatLng, b: LatLng): number => {
 const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onAdvanceStatus, driverCoords }) => {
   const showToast = useAppStore((s) => s.showToast);
   const [cancelling, setCancelling] = useState(false);
+  const [arrivedLocal, setArrivedLocal] = useState(false);
+  const [markingArrived, setMarkingArrived] = useState(false);
+  const arrived = arrivedLocal || !!(ride as unknown as { pickupAt?: string | null }).pickupAt;
   
   if (!ride.rideId) return null;
 
@@ -40,9 +44,9 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
   };
   const currentAction = ride.status ? nextActionMap[ride.status] : null;
   const myPos = driverCoords ?? ride.carLocation ?? null;
-  const nearPickup = !ride.pickupCoords || !myPos ? null : distMeters(myPos, ride.pickupCoords) <= 180;
+  const nearPickup = !ride.pickupCoords || !myPos ? null : distMeters(myPos, ride.pickupCoords) <= 100;
   const distanceToPickup = ride.pickupCoords && myPos ? Math.round(distMeters(myPos, ride.pickupCoords)) : null;
-  const mustArriveFirst = ride.status === RideStatus.PICKING_UP && nearPickup === false;
+  const mustArriveFirst = ride.status === RideStatus.PICKING_UP && !arrived && nearPickup === false;
 
   if (!currentAction) return null;
 
@@ -95,22 +99,60 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
       {/* 3. Acção Principal do Motorista (Destaque ergonómico) */}
       {ride.status === RideStatus.PICKING_UP && (
         <div className={`rounded-2xl px-3 py-2 text-[11px] font-bold border ${
-          nearPickup ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-300' : 'bg-amber-500/10 border-amber-400/30 text-amber-200'
+          arrived ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-300' :
+          nearPickup ? 'bg-blue-500/10 border-blue-400/30 text-blue-200' : 'bg-amber-500/10 border-amber-400/30 text-amber-200'
         }`}>
-          {nearPickup ? 'Chegaste ao ponto de recolha. Podes iniciar a corrida.' :
+          {arrived ? 'Chegada confirmada. Podes iniciar a corrida.' :
+           nearPickup ? 'Estás a menos de 100 m da recolha. Toca em JÁ CHEGUEI.' :
            nearPickup === null ? 'A obter a tua localização para confirmar a chegada…' :
-           `Ainda estás a ${distanceToPickup} m do ponto de recolha. Iniciar corrida bloqueado até chegares.`}
+           `Ainda estás a ${distanceToPickup} m do ponto de recolha (máx. 100 m).`}
         </div>
       )}
-      <button
-        onClick={() => { if (!mustArriveFirst) void onAdvanceStatus(currentAction.next); }}
-        disabled={mustArriveFirst}
-        style={mustArriveFirst ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
-        className="w-full py-4 px-4 rounded-2xl golden-gradient text-white font-headline font-black text-sm uppercase tracking-wider shadow-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
-      >
-        <span className="material-symbols-outlined text-xl">{currentAction.icon}</span>
-        <span>{currentAction.label}</span>
-      </button>
+      {ride.status === RideStatus.PICKING_UP ? (
+        arrived ? (
+          <button
+            onClick={() => void onAdvanceStatus(RideStatus.IN_PROGRESS)}
+            className="w-full py-4 px-4 rounded-2xl golden-gradient text-white font-headline font-black text-sm uppercase tracking-wider shadow-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
+          >
+            <span className="material-symbols-outlined text-xl">play_circle</span>
+            <span>INICIAR CORRIDA</span>
+          </button>
+        ) : (
+          <button
+            onClick={async () => {
+              if (markingArrived) return;
+              if (mustArriveFirst) return;
+              setMarkingArrived(true);
+              try {
+                const { data, error } = await supabase.rpc('mark_driver_arrived', { p_ride_id: ride.rideId });
+                const row = Array.isArray(data) ? data[0] : data;
+                if (error || !row?.success) {
+                  const reason = String(row?.reason ?? error?.message ?? '');
+                  if (reason.startsWith('too_far:')) showToast(`Ainda estás a ${reason.split(':')[1]} m da recolha.`, 'error');
+                  else showToast('Não foi possível confirmar a chegada. Aproxima-te da recolha.', 'error');
+                  return;
+                }
+                setArrivedLocal(true);
+                showToast('Chegada confirmada! Já podes iniciar a corrida.', 'success');
+              } finally { setMarkingArrived(false); }
+            }}
+            disabled={mustArriveFirst || markingArrived}
+            style={mustArriveFirst ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+            className="w-full py-4 px-4 rounded-2xl golden-gradient text-white font-headline font-black text-sm uppercase tracking-wider shadow-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
+          >
+            <span className="material-symbols-outlined text-xl">pin_drop</span>
+            <span>{markingArrived ? 'A confirmar chegada…' : 'JÁ CHEGUEI'}</span>
+          </button>
+        )
+      ) : (
+        <button
+          onClick={() => void onAdvanceStatus(currentAction.next)}
+          className="w-full py-4 px-4 rounded-2xl golden-gradient text-white font-headline font-black text-sm uppercase tracking-wider shadow-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
+        >
+          <span className="material-symbols-outlined text-xl">{currentAction.icon}</span>
+          <span>{currentAction.label}</span>
+        </button>
+      )}
 
       {/* Cancelar corrida — botão grande, um toque */}
       <button

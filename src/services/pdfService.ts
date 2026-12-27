@@ -462,7 +462,9 @@ export async function buildContractPDF(c: ContractData): Promise<string> {
       }
       const mapData = await googleStaticMap(origin, dest, polyline, 640, 340);
       if (mapData) {
-        if (y > 225) { doc.addPage(); y = 20; }
+        const imgW = W - M * 2;
+        const imgH = Math.round(imgW / (640 / 340) * 10) / 10; // proporção real 640x340
+        if (y + 8 + imgH > 275) { doc.addPage(); y = 20; }
         doc.setFontSize(8); doc.setFont('helvetica', 'bold');
         doc.setTextColor(100, 100, 100);
         doc.text('MAPA DA ROTA REAL (RECOLHA \u2192 DESTINO)', M, y);
@@ -470,12 +472,11 @@ export async function buildContractPDF(c: ContractData): Promise<string> {
           doc.setFont('helvetica', 'normal');
           doc.text(`${Number(distKm).toFixed(1)} km${durMin != null ? ' \u00B7 ~' + Math.round(Number(durMin)) + ' min' : ''}`, W - M, y, { align: 'right' });
         }
-        y += 4;
-        const imgH = 46;
-        doc.addImage(mapData, 'PNG', M, y, W - M * 2, imgH);
+        y += 5;
+        doc.addImage(mapData, 'PNG', M, y, imgW, imgH);
         doc.setDrawColor(200, 200, 200);
-        doc.roundedRect(M, y, W - M * 2, imgH, 2, 2, 'S');
-        y += imgH + 5;
+        doc.roundedRect(M, y, imgW, imgH, 2, 2, 'S');
+        y += imgH + 6;
         mapAdded = true;
       }
     } catch (e) {
