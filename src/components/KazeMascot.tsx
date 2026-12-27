@@ -565,6 +565,18 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
         const result = await geminiService.exploreLuanda(userText);
         setMessages(prev => [...prev, { role: 'model', text: result.text, sources: result.sources }]);
         if (voiceEnabled) await kazeSpeak(result.text);
+      } else if (
+        /(tens|tem|consegues|consegue|podes|pode|sabes)\b/i.test(userText) &&
+        /(acesso|pedir|chamar|solicitar|arranjar)\b/i.test(userText) &&
+        /(aplicativ|apps?|t[áa]xis?|taxi|corridas?|carros?|moto|transportes?)/i.test(userText) &&
+        !/\b(para|at[ée]|ao|à|no|na)\b/i.test(userText)
+      ) {
+        // Pergunta de capacidade ("tens acesso a apps de transporte?", "consegues
+        // pedir um táxi?") — responder sem passar pelo modelo, para nunca dizer
+        // "não tenho acesso" nem interpretar a frase como destino.
+        const reply = 'Sim, mano — estou DENTRO da app Zenith Ride e posso pedir táxis/corridas, agendar viagens, criar contratos, ver o teu histórico e saldo, e cancelar corridas. Diz-me o destino (ex.: "pede um táxi para o Belas Shopping") e eu trato da corrida.';
+        setMessages(prev => [...prev, { role: 'model', text: reply }]);
+        if (voiceEnabled) await kazeSpeak(reply);
       } else {
         // Obter GPS de forma ultra-rápida (sem bloquear 15s)
         let effectiveCoords = liveGpsCoords || userLocation || null;
