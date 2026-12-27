@@ -736,29 +736,36 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
           originCoords = await mapService.geocodeAddress(originStr);
         }
 
-        // Se não tiver coordenadas ainda, obter GPS de forma rápida (máximo 1.2s)
+        // Se a origem é a localização actual e ainda não há coordenadas:
+        // tentar geocodificar a morada conhecida e depois pedir GPS com tempo
+        // razoável para o utilizador autorizar. NUNCA inventar "Mutamba".
+        if (!originCoords && isCurrentLocationOrigin && originStr && originStr !== 'Minha localização actual') {
+          try {
+            originCoords = await Promise.race([
+              mapService.geocodeAddress(originStr),
+              new Promise<null>((res) => setTimeout(() => res(null), 2500)),
+            ]);
+          } catch { /* tenta GPS abaixo */ }
+        }
         if (!originCoords) {
           try {
             const gpsPromise = mapService.getCurrentPosition();
-            const timeoutPromise = new Promise<null>(res => setTimeout(() => res(null), 1200));
+            const timeoutPromise = new Promise<null>(res => setTimeout(() => res(null), 6000));
             const gps = await Promise.race([gpsPromise, timeoutPromise]);
             if (gps && isWithinLuanda(gps)) {
               originCoords = gps;
               const geoAddress = await mapService.reverseGeocode(originCoords);
-              if (geoAddress && geoAddress.trim()) {
-                originStr = geoAddress;
-              }
-            } else {
-              originCoords = LUANDA_CENTER;
-              originStr = 'Luanda (Mutamba)';
+              if (geoAddress && geoAddress.trim()) originStr = geoAddress;
             }
-          } catch {
-            originCoords = LUANDA_CENTER;
-            originStr = 'Luanda (Mutamba)';
-          }
-        } else if (!isWithinLuanda(originCoords)) {
-          originCoords = LUANDA_CENTER;
-          originStr = 'Luanda (Mutamba)';
+          } catch { /* GPS negado/indisponível */ }
+        }
+
+        // Sem localização real → pedir ao utilizador em vez de crear acção falsa
+        if (!originCoords || !isWithinLuanda(originCoords)) {
+          return {
+            text: 'Não consegui obter a tua localização actual (o GPS está desligado ou sem permissão). Autoriza a localização na app ou diz-me o ponto de partida — por exemplo: "pede um táxi da Mutamba para o Belas Shopping".',
+            speakText: 'Não consegui obter a tua localização. Autoriza o GPS ou diz-me o ponto de partida.',
+          };
         }
 
         // Se originStr ainda for genérico ("Minha localização actual") e temos coordenadas válidas,

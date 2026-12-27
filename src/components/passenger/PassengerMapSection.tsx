@@ -14,6 +14,7 @@
 import React, { Suspense } from 'react';
 import ErrorBoundary from '../ErrorBoundary';
 import { MapSingleton } from '../../lib/mapInstance';
+import { googleMapZoomIn, googleMapZoomOut, googleMapPanTo } from '../../lib/googleMapInstance';
 import { mapService } from '../../services/mapService';
 import type { LatLng } from '../../types';
 
@@ -70,6 +71,7 @@ const PassengerMapSection: React.FC<PassengerMapSectionProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  if (googleMapZoomIn()) return;
                   const map = MapSingleton.get();
                   if (map) map.zoomIn({ duration: 300 });
                 }}
@@ -82,6 +84,7 @@ const PassengerMapSection: React.FC<PassengerMapSectionProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  if (googleMapZoomOut()) return;
                   const map = MapSingleton.get();
                   if (map) map.zoomOut({ duration: 300 });
                 }}
@@ -95,11 +98,13 @@ const PassengerMapSection: React.FC<PassengerMapSectionProps> = ({
                 type="button"
                 onClick={() => {
                   if (userLocation) {
+                    if (googleMapPanTo(userLocation, 15)) return;
                     const map = MapSingleton.get();
                     if (map) map.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 15, duration: 600 });
                   } else {
                     mapService.getCurrentPosition().then((coords) => {
                       onUserLocationChange(coords);
+                      if (googleMapPanTo(coords, 15)) return;
                       const map = MapSingleton.get();
                       if (map) map.flyTo({ center: [coords.lng, coords.lat], zoom: 15, duration: 600 });
                     }).catch(() => {});

@@ -103,6 +103,10 @@ type KazeVoiceEngine = 'gemini' | 'native';
  * Rótulos humanos das ferramentas que o Kaze pode executar durante uma
  * conversa por voz — usados no HUD "Kaze a executar: …".
  */
+const KAZE_CONFIRM_RE = /^\s*(sim+|s|ya|yes|ok+|okay|pode+|confirma+|confirmo|for[cç]a|bora|claro|aceito|aceitar|vai|manda|é isso|e isso)\b/i;
+const KAZE_CANCEL_RE = /^\s*(n[aã]o|nao|cancelar|cancela|deixa|esquece|para)\b/i;
+const KAZE_FAKE_RIDE_CLAIM_RE = /(estou|estamos)\s+a\s+procurar\s+(um\s+)?motorista|motorista\s+a\s+caminho|corrida\s+(foi\s+)?(solicitada|pedida|criada|confirmada)|j[aá]\s+pedi|pedido\s+(foi\s+)?enviado|a\s+procurar\s+motoristas/i;
+
 const KAZE_REFUSAL_RE = /(não|nao)\s+(tenho|tem)\s+acesso\s+a\s+(aplicativos|apps?|serviços?)\s+de\s+(transporte|mobilidade)|não\s+posso\s+(pedir|chamar|solicitar)\s+(táxi|taxi|corrida)|sou\s+apenas\s+um\s+(modelo|assistente)|não\s+consigo\s+aceder\s+a\s+aplicativos/i;
 
 const KAZE_LIVE_TOOL_LABELS: Record<string, string> = {
@@ -240,6 +244,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
   // acesso ao estado mais recente (acção pendente + executor) sem obrigar a
   // recriar a sessão a cada render — que cortaria o áudio a meio da conversa.
   const pendingActionRef = useRef<KazeProposedAction | null>(null);
+  const justExecutedRef = useRef<{ type: string; at: number } | null>(null);
   const [recentRides, setRecentRides] = useState<Array<{ id?: string; status?: string; origin?: string | null; destination?: string | null; priceKz?: number | null; createdAt?: string | null }>>([]);
   const recentRidesRef = useRef(recentRides);
   useEffect(() => { recentRidesRef.current = recentRides; }, [recentRides]);
@@ -561,6 +566,26 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
     setIsThinking(true);
 
     try {
+      // Confirmação/cancelamento de acção pendente (não depender do modelo repetir a tool)
+      const pendingNow = pendingActionRef.current;
+      if (pendingNow && pendingNow.status === 'pending') {
+        if (KAZE_CANCEL_RE.test(userText) && userText.length <= 24) {
+          pendingActionRef.current = null;
+          setPendingAction(null);
+          const reply = 'Cancelado. Não pedi nada.';
+          setMessages(prev => [...prev, { role: 'model', text: reply }]);
+          if (voiceEnabled) await kazeSpeak(reply);
+          setIsThinking(false);
+          return;
+        }
+        if (KAZE_CONFIRM_RE.test(userText) && userText.length <= 24) {
+          pendingActionRef.current = null;
+          await executeAppAction({ ...pendingNow, status: 'confirmed' });
+          setIsThinking(false);
+          return;
+        }
+      }
+
       if (mode === 'explore') {
         const result = await geminiService.exploreLuanda(userText);
         setMessages(prev => [...prev, { role: 'model', text: result.text, sources: result.sources }]);
@@ -591,7 +616,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
         if (!effectiveCoords) {
           try {
             const gpsPromise = mapService.getCurrentPosition();
-            const timeoutPromise = new Promise<null>(res => setTimeout(() => res(null), 1200));
+            const timeoutPromise = new Promise<null>(res => setTimeout(() => res(null), 6000));
             const freshGps = await Promise.race([gpsPromise, timeoutPromise]);
             if (freshGps) {
               effectiveCoords = freshGps;
@@ -704,9 +729,17 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           return;
         }
 
+        // Guard contra acções falsas: o modelo não pode dizer "estou a procurar
+        // motorista" se nenhuma corrida foi realmente criada.
+        let finalText = agentResult.text;
+        let finalSpeak = agentResult.speakText;
+        if (KAZE_FAKE_RIDE_CLAIM_RE.test(finalText || '') && !agentResult.action && !pendingActionRef.current) {
+          finalText = 'Ainda não criei nenhuma corrida — preciso do destino e da tua confirmação. Diz-me, por exemplo: "pede um táxi daqui para o Belas Shopping".';
+          finalSpeak = 'Ainda não criei nenhuma corrida. Diz-me o destino para eu pedir.';
+        }
         // Conversa padrão
-        setMessages(prev => [...prev, { role: 'model', text: agentResult.text }]);
-        if (voiceEnabled && agentResult.speakText) await kazeSpeak(agentResult.speakText);
+        setMessages(prev => [...prev, { role: 'model', text: finalText }]);
+        if (voiceEnabled && finalSpeak) await kazeSpeak(finalSpeak);
       }
     } catch (err: any) {
       console.warn('[KazeMascot] Erro ao enviar:', err);
@@ -1124,7 +1157,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       try {
         const gps = await Promise.race([
           mapService.getCurrentPosition(),
-          new Promise<null>((res) => setTimeout(() => res(null), 3000)),
+          new Promise<null>((res) => setTimeout(() => res(null), 8000)),
         ]);
         if (gps) {
           effectiveCoords = gps;
@@ -1219,6 +1252,24 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
             }
             liveUserTextRef.current = clean;
             setLiveUserText(clean);
+            // Confirmação por voz: executar já a acção pendente (o modelo pode
+            // responder "a procurar motorista" sem voltar a chamar a tool).
+            const pendingNow = pendingActionRef.current;
+            if (pendingNow && pendingNow.status === 'pending') {
+              if (KAZE_CANCEL_RE.test(clean) && clean.length <= 24) {
+                pendingActionRef.current = null;
+                setPendingAction(null);
+                kazeLiveRef.current?.sendText('[SISTEMA] O utilizador cancelou. Diz apenas: cancelado, não pedi nada.');
+                return;
+              }
+              if (KAZE_CONFIRM_RE.test(clean) && clean.length <= 24) {
+                pendingActionRef.current = null;
+                justExecutedRef.current = { type: pendingNow.type, at: Date.now() };
+                void executeActionRef.current?.({ ...pendingNow, status: 'confirmed' });
+                kazeLiveRef.current?.sendText('[SISTEMA] Acção confirmada e executada com sucesso. Diz ao utilizador numa frase que já está feito. Não voltes a chamar ferramentas.');
+                return;
+              }
+            }
           },
 
           onKazeTranscript: (text) => {
@@ -1273,6 +1324,10 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                 navigate_app: 'NAVIGATE_APP',
               };
               const pendingNow = pendingActionRef.current;
+              const just = justExecutedRef.current;
+              if (just && TOOL_ACTION_TYPE[name] === just.type && Date.now() - just.at < 15000) {
+                return { ok: true, actionStatus: 'confirmed', summary: 'Acção já confirmada e executada.', sayToUser: 'Confirmado! Já está feito.' };
+              }
               if (pendingNow && pendingNow.status === 'pending' && TOOL_ACTION_TYPE[name] === pendingNow.type) {
                 await executeActionRef.current?.({ ...pendingNow, status: 'confirmed' });
                 return {

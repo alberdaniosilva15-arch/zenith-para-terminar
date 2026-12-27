@@ -12,6 +12,7 @@ import { haversineKm as _haversineKm, haversineMeters as _haversineMeters } from
 import { searchAngolaLocationsLazy } from './angolaLocationsService';
 import { POPULAR_LOCATIONS } from '../data/popularLocations';
 import { googlePlaces, googleGeocode, googleReverseGeocode, googleRoute } from '../lib/googleMaps';
+import { decodePolyline } from '../lib/polyline';
 
 // ⚠️ Leitura ESTÁTICA, sem `import.meta.env?.`. O optional chaining derrota a
 // substituição estática do Vite e obriga a inlinar o objecto `import.meta.env`
@@ -477,7 +478,11 @@ export const mapService = {
     try {
       const g = await googleRoute(origin, dest);
       if (g && g.distanceKm > 0) {
-        return { distanceKm: g.distanceKm, durationMin: g.durationMin, geometry: null };
+        const pts = g.polyline ? decodePolyline(g.polyline) : [];
+        const geometry: GeoJSON.LineString | null = pts.length >= 2
+          ? { type: 'LineString', coordinates: pts.map((pt) => [pt.lng, pt.lat] as [number, number]) }
+          : null;
+        return { distanceKm: g.distanceKm, durationMin: g.durationMin, geometry };
       }
     } catch { /* cai para Mapbox */ }
 

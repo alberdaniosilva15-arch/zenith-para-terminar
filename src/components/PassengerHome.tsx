@@ -53,6 +53,7 @@ import { useSilentTripleTap } from '../hooks/useSilentTripleTap';
 import { MapSingleton } from '../lib/mapInstance';
 import type mapboxgl from 'mapbox-gl';
 import { drawRoute, clearRoute } from '../map/mapRoutingLayer';
+import { googleMapDrawRoute, googleMapClearRoute } from '../lib/googleMapInstance';
 import type {
   RideState,
   AuctionState,
@@ -195,6 +196,7 @@ const PassengerHome: React.FC<PassengerHomeProps> = ({
       setRouteInfo(null);
       routeDrawnRef.current = false;
       // Limpar rota do mapa se destino foi removido
+      googleMapClearRoute();
       MapSingleton.onReady((map) => clearRoute(map));
       return;
     }
@@ -222,6 +224,9 @@ const PassengerHome: React.FC<PassengerHomeProps> = ({
           // Desenhar rota no mapa (esperar que esteja pronto)
           const validGeo = real.geometry;
           if (validGeo && !routeDrawnRef.current) {
+            if (googleMapDrawRoute(validGeo)) {
+              routeDrawnRef.current = true;
+            }
             MapSingleton.onReady((map) => {
               if (routeDrawnRef.current) return;
               clearRoute(map);

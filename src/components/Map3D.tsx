@@ -1,12 +1,22 @@
+// =============================================================================
+// ZENITH RIDE — Map3D
+// Mapa principal: Google Maps JS API (passageiro/motorista).
+// Fallback automático para Mapbox GL se o Google falhar (e para tracking/admin/
+// fleet, que usam APIs Mapbox específicas).
+// =============================================================================
 import { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import mapboxgl from "mapbox-gl";
 import { MapSingleton } from "../lib/mapInstance";
 import "mapbox-gl/dist/mapbox-gl.css";
+import {
+  initGoogleMap,
+  destroyGoogleMap,
+  googleMapPanTo,
+  googleMapResize,
+} from "../lib/googleMapInstance";
 
-// Re-export para manter compatibilidade com código existente
 export { createDriverMarkerElement } from "../lib/driverMarker";
 
-// ─── Tipos ────────────────────────────────────────────────────
 export interface Map3DHandle {
   getMap:    () => mapboxgl.Map | null;
   resize:    () => void;
@@ -24,66 +34,96 @@ export interface Map3DProps {
   style?:     React.CSSProperties;
 }
 
-// ─── Componente ───────────────────────────────────────────────
 const Map3D = forwardRef<Map3DHandle, Map3DProps>(({
   mapboxToken,
   center,
   zoom,
   pitch,
+  mode = "passenger",
   onMapReady,
   className = "",
   style: styleProp,
 }, ref) => {
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const token = mapboxToken ?? import.meta.env.VITE_MAPBOX_TOKEN as string;
+  const token = mapboxToken ?? (import.meta.env.VITE_MAPBOX_TOKEN as string | undefined);
 
-  // ── API exposta ao componente pai via ref ──────────────────
   useImperativeHandle(ref, () => ({
-    getMap:    () => MapSingleton.get(),
-    resize:    () => MapSingleton.resize(),
-    flyTo:     (options) => MapSingleton.get()?.flyTo(options),
+    getMap: () => MapSingleton.get(),
+    resize: () => {
+      googleMapResize();
+      MapSingleton.resize();
+    },
+    flyTo: (options) => {
+      const c = options?.center;
+      if (Array.isArray(c) && c.length >= 2) {
+        const [lng, lat] = c as [number, number];
+        if (googleMapPanTo({ lat, lng }, typeof options.zoom === 'number' ? options.zoom : undefined)) return;
+      }
+      MapSingleton.get()?.flyTo(options);
+    },
   }));
 
-  // ── Inicializar mapa ───────────────────────────────────────
   useEffect(() => {
-    if (!containerRef.current || !token) return;
+    if (!containerRef.current) return;
+    let cancelled = false;
+    let fallbackStarted = false;
 
-    MapSingleton.init(containerRef.current, token, {
-      center,
-      zoom,
-      pitch,
-    });
+    const startMapbox = () => {
+      if (fallbackStarted || cancelled || !containerRef.current || !token) return;
+      fallbackStarted = true;
+      try {
+        MapSingleton.init(containerRef.current, token, { center, zoom, pitch });
+        MapSingleton.onReady((readyMap) => {
+          if (!cancelled) onMapReady?.(readyMap);
+        });
+      } catch (err) {
+        console.warn('[Map3D] Mapbox fallback falhou:', err);
+      }
+    };
 
-    MapSingleton.onReady((readyMap) => {
-      onMapReady?.(readyMap);
-    });
+    const isMainMap = mode === 'passenger' || mode === 'driver';
+    if (isMainMap) {
+      initGoogleMap(containerRef.current, { center, zoom, marker: true })
+        .then((ok) => {
+          if (cancelled) { if (ok) destroyGoogleMap(); return; }
+          if (!ok) startMapbox();
+        })
+        .catch(() => startMapbox());
+    } else {
+      startMapbox();
+    }
 
     return () => {
-      // Singleton persiste, apenas limpamos se necessário
+      cancelled = true;
+      if (isMainMap) destroyGoogleMap();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Efeito separado para atualizar posição sem recriar ──────
   useEffect(() => {
     if (!center) return;
-    // Validar coordenadas antes de flyTo — NaN/undefined crasha o Mapbox
     const [lng, lat] = center;
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+    if (googleMapPanTo({ lat, lng }, zoom ?? undefined)) return;
     MapSingleton.get()?.flyTo({ center: [lng, lat], zoom: zoom ?? 14, pitch: pitch ?? 0, duration: 800 });
   }, [center, zoom, pitch]);
 
-  // ── Resize quando o container muda de tamanho ──────────────
   useEffect(() => {
     if (!containerRef.current) return;
-    const resizeObserver = new ResizeObserver(() => MapSingleton.resize());
+    const resizeObserver = new ResizeObserver(() => {
+      googleMapResize();
+      MapSingleton.resize();
+    });
     resizeObserver.observe(containerRef.current);
     return () => resizeObserver.disconnect();
   }, []);
 
   useEffect(() => {
-    const handleExternalResize = () => MapSingleton.resize();
+    const handleExternalResize = () => {
+      googleMapResize();
+      MapSingleton.resize();
+    };
     window.addEventListener('zenith:map-resize', handleExternalResize);
     return () => window.removeEventListener('zenith:map-resize', handleExternalResize);
   }, []);
@@ -94,10 +134,11 @@ const Map3D = forwardRef<Map3DHandle, Map3DProps>(({
         ref={containerRef}
         className={`map3d-container ${className}`}
         style={{
-          width:    "100%",
-          height:   "100%",
+          width: "100%",
+          height: "100%",
           minHeight: "300px",
           position: "relative",
+          background: '#0b0b0d',
           ...styleProp,
         }}
       />
@@ -108,8 +149,3 @@ const Map3D = forwardRef<Map3DHandle, Map3DProps>(({
 Map3D.displayName = "Map3D";
 
 export default Map3D;
-
-// src/components/Map3D.tsx
-// FASE 1 — Componente Map3D estabilizado com singleton WebGL
-// NOTA: createDriverMarkerElement foi movida para src/lib/driverMarker.ts
-//       para resolver conflito de import static vs dynamic no Vite.

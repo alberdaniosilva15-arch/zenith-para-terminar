@@ -126,6 +126,7 @@ const RATE_LIMITS: Record<string, number> = {
   google_places:        180,
   google_route:         120,
   google_static_map:    90,
+  google_maps_config:   60,
   google_geocode:       180,
   google_reverse:       180,
   _default:             30,
@@ -518,6 +519,12 @@ Deno.serve(async (req: Request) => {
     const { action: _a, ...payload } = body;
 
     switch (action) {
+
+      case 'google_maps_config': {
+        const gKey = await getGoogleMapsKey();
+        if (!gKey) return err('Mapa indisponível: chave não configurada.', 503);
+        return ok({ apiKey: gKey, language: 'pt', region: 'AO' });
+      }
 
       // ----------------------------------------------------------------
       // Google Routes + Static Map (mapa realista com rota desenhada).
