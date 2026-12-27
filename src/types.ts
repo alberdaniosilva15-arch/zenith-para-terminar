@@ -201,6 +201,7 @@ export interface RideState {
   passengerName?:  string;
   driverRating?:   number;
   driverConfirmed?: boolean;
+  pickupAt?:       string;
 }
 
 export interface AuthState {

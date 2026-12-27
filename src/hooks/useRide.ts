@@ -273,6 +273,7 @@ export function useRide(): UseRideReturn {
       driverConfirmed: resolveDriverConfirmed(r),
       driverName:      r.driver_name    ?? undefined,
       passengerName:   r.passenger_name ?? undefined,
+      pickupAt:        (r as unknown as { pickup_at?: string | null }).pickup_at ?? undefined,
     });
   }, [setRide, resolveDriverConfirmed]);
 

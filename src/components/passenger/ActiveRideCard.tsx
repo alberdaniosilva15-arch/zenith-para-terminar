@@ -132,9 +132,11 @@ const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
               {resolvedDriverName.charAt(0)}
             </div>
             <div>
-              <p className="font-black text-on-surface text-sm">{resolvedDriverName} a caminho</p>
-              <p className="text-[10px] font-label text-primary/70 uppercase tracking-widest">
-                {ride.status === RideStatus.PICKING_UP ? 'A caminho · Recolha' : 'Confirmado · Em rota'}
+              <p className="font-black text-on-surface text-sm">
+                {ride.pickupAt ? `${resolvedDriverName} chegou ao local` : `${resolvedDriverName} a caminho`}
+              </p>
+              <p className={`text-[10px] font-label uppercase tracking-widest ${ride.pickupAt ? 'text-emerald-400' : 'text-primary/70'}`}>
+                {ride.pickupAt ? 'Motorista no ponto de recolha — prepara-te' : ride.status === RideStatus.PICKING_UP ? 'A caminho · Recolha' : 'Confirmado · Em rota'}
               </p>
             </div>
           </div>

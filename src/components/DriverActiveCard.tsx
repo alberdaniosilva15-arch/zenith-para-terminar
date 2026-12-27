@@ -96,6 +96,24 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
         </div>
       </div>
 
+      {/* Navegação externa (Google Maps) */}
+      {(() => {
+        const target = (ride.status === RideStatus.IN_PROGRESS ? ride.destCoords : ride.pickupCoords);
+        if (!target) return null;
+        const url = `https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lng}&travelmode=driving`;
+        return (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full py-3 rounded-2xl liquid-glass-subcard border border-white/15 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+          >
+            <span className="material-symbols-outlined text-lg">navigation</span>
+            {ride.status === RideStatus.IN_PROGRESS ? 'Navegar até ao destino' : 'Navegar até à recolha'} (Google Maps)
+          </a>
+        );
+      })()}
+
       {/* 3. Acção Principal do Motorista (Destaque ergonómico) */}
       {ride.status === RideStatus.PICKING_UP && (
         <div className={`rounded-2xl px-3 py-2 text-[11px] font-bold border ${
