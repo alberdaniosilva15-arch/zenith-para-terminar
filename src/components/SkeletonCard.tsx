@@ -2,7 +2,7 @@ import React from 'react';
 
 const SkeletonCard: React.FC<{ className?: string }> = ({ className = '' }) => {
   return (
-    <div className={`zr-card zr-card--soft p-4 animate-pulse-gold ${className}`}>
+    <div className={`zr-card zr-card--soft p-4 animate-pulse ${className}`}>
       <div className="flex gap-4 mb-4">
         <div className="w-12 h-12 rounded-full bg-white/5" />
         <div className="flex-1 space-y-2 py-1">
@@ -19,3 +19,11 @@ const SkeletonCard: React.FC<{ className?: string }> = ({ className = '' }) => {
 };
 
 export default SkeletonCard;
+
+export const SkeletonList: React.FC<{ count?: number; className?: string }> = ({ count = 4, className = '' }) => (
+  <div className={`zr-app ${className}`} style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }} aria-busy="true" aria-label="A carregar">
+    {Array.from({ length: count }, (_, i) => (
+      <SkeletonCard key={i} />
+    ))}
+  </div>
+);

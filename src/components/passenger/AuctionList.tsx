@@ -71,7 +71,7 @@ const DriverAuctionCard: React.FC<{
           src={driver.avatar_url ?? `https://api.dicebear.com/7.x/bottts/svg?seed=${driver.driver_id}`}
           alt={driver.driver_name}
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
+        loading="lazy" decoding="async" />
       </div>
       <div>
         <strong style={{ display: 'block' }}>

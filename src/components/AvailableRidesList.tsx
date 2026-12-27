@@ -134,7 +134,7 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
               src={passAvatar}
               alt={passName}
               className="w-12 h-12 rounded-2xl object-cover border border-[#e2e2e2]/50 shadow-md"
-            />
+            loading="lazy" decoding="async" />
           ) : (
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#e2e2e2] to-[#6e6e6e] flex items-center justify-center font-black text-black text-lg shadow-md">
               {initial}

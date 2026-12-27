@@ -140,11 +140,20 @@ const RideRequestForm: React.FC<RideRequestFormProps> = ({
     <section className="liquid-glass-card rounded-[28px] p-5 relative overflow-hidden transition-all duration-300" data-purpose="ride-request">
       {/* Real Luxury Car Hero Background Layer */}
       <div className="car-backdrop-container" aria-hidden="true">
-        <img 
-          src="/zenith-car-hero.jpeg" 
-          alt="Zenith Luxury Sedan" 
-          className="car-backdrop-img"
-        />
+        <picture>
+          <source type="image/avif" srcSet="/zenith-car-hero.avif" />
+          <source type="image/webp" srcSet="/zenith-car-hero.webp" />
+          <img
+            src="/zenith-car-hero.jpeg"
+            alt="Zenith Luxury Sedan"
+            className="car-backdrop-img"
+            width={1024}
+            height={576}
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
+          />
+        </picture>
         <div className="car-backdrop-gradient-left"></div>
         <div className="car-backdrop-gradient-bottom"></div>
         <div className="absolute left-[38%] top-[42%] w-24 h-16 bg-[#ffffff]/20 blur-xl rounded-full pointer-events-none"></div>

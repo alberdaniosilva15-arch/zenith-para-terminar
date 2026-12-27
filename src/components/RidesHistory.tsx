@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { SkeletonList } from './SkeletonCard';
 import { rideService } from '../services/rideService';
 import { geminiService } from '../services/geminiService';
 import { useAuth } from '../contexts/AuthContext';
@@ -113,11 +114,7 @@ const RidesHistory: React.FC<RidesHistoryProps> = ({ userId }) => {
   const hasMore = rides.length < total;
 
   if (loading) {
-    return (
-      <div className="zr-app" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-        <div className="zr-loading-dots"><span></span><span></span><span></span></div>
-      </div>
-    );
+    return <SkeletonList count={4} />;
   }
 
   return (
