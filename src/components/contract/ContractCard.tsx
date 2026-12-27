@@ -22,10 +22,12 @@ interface ContractCardProps {
   isSuccess: boolean;
   onSchedule: () => void;
   onDeactivate: () => void;
+  onEdit: () => void;
+  onDetail: () => void;
 }
 
 const ContractCard: React.FC<ContractCardProps> = ({
-  contract: c, isScheduling, isSuccess, onSchedule, onDeactivate,
+  contract: c, isScheduling, isSuccess, onSchedule, onDeactivate, onEdit, onDetail,
 }) => {
   const [showMonitor, setShowMonitor] = useState(false);
   const showToast = useAppStore((s) => s.showToast);
@@ -89,10 +91,10 @@ const ContractCard: React.FC<ContractCardProps> = ({
     <div className="zr-card" style={{ position: 'relative', overflow: 'hidden' }}>
       {/* Success overlay */}
       {isSuccess && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'var(--gold)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '24px' }}>
-          <span className="material-symbols-outlined" style={{ fontSize: '48px', color: '#000', marginBottom: '12px' }}>check_circle</span>
-          <h4 className="zr-section-title" style={{ color: '#000' }}>Corrida Agendada!</h4>
-          <p className="zr-meta" style={{ color: 'rgba(0,0,0,0.7)' }}>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'radial-gradient(120% 120% at 50% 0%, rgba(255,255,255,0.12), rgba(8,8,10,0.96) 70%)', backdropFilter: 'blur(16px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '24px' }}>
+          <span className="material-symbols-outlined" style={{ fontSize: '48px', color: '#ffffff', marginBottom: '12px' }}>check_circle</span>
+          <h4 className="zr-section-title" style={{ color: '#ffffff' }}>Corrida Agendada!</h4>
+          <p className="zr-meta" style={{ color: 'rgba(255,255,255,0.7)' }}>
             Motorista chega às {c.time_start}
           </p>
         </div>
@@ -153,11 +155,14 @@ const ContractCard: React.FC<ContractCardProps> = ({
       )}
 
       {/* Stats grid */}
-      <div className="zr-kpi-grid" style={{ marginBottom: '20px' }}>
+      <div className="zr-kpi-grid" style={{ marginBottom: '12px' }}>
         <StatCell icon="schedule" label="Hora" value={`${c.time_start} – ${c.time_end}`} />
         <StatCell icon="route" label="Km Acum." value={`${c.km_accumulated} km`} />
         <StatCell icon="payments" label="Bónus" value={`${c.bonus_kz.toLocaleString()} Kz`} gold />
       </div>
+      <p className="zr-meta" style={{ marginBottom: '12px' }}>
+        Vigência: {c.start_date ? new Date(c.start_date).toLocaleDateString('pt-AO') : '—'} a {c.end_date ? new Date(c.end_date).toLocaleDateString('pt-AO') : 'sem fim'}{c.renewal_enabled ? ' · renovação automática' : ''}
+      </p>
 
       {/* Badges */}
       <div className="zr-inline" style={{ flexWrap: 'wrap', gap: '8px', marginBottom: '20px' }}>
@@ -188,6 +193,16 @@ const ContractCard: React.FC<ContractCardProps> = ({
           )}
         </div>
       )}
+
+      {/* Detalhes / edição */}
+      <div className="zr-inline" style={{ gap: '12px', marginBottom: '12px' }}>
+        <button onClick={onDetail} className="zr-button zr-button--secondary zr-button--block" style={{ flex: 1 }}>
+          <span className="material-symbols-outlined" style={{ marginRight: '4px', fontSize: '16px' }}>receipt_long</span> Detalhes e viagens
+        </button>
+        <button onClick={onEdit} className="zr-button zr-button--secondary zr-button--block" style={{ flex: 1 }}>
+          <span className="material-symbols-outlined" style={{ marginRight: '4px', fontSize: '16px' }}>edit</span> Editar
+        </button>
+      </div>
 
       {/* PDF Buttons */}
       <div className="zr-inline" style={{ gap: '12px', marginBottom: '16px' }}>

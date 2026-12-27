@@ -11,6 +11,22 @@ import React from 'react';
 
 export type ContractType = 'school' | 'family' | 'corporate';
 
+export interface ContractPause {
+  start: string; // YYYY-MM-DD
+  end: string;   // YYYY-MM-DD
+  label?: string;
+}
+
+export interface ContractTrip {
+  id: string;
+  origin_address?: string | null;
+  dest_address?: string | null;
+  status?: string | null;
+  price_kz?: number | null;
+  created_at?: string | null;
+  driver_id?: string | null;
+}
+
 export interface Contract {
   id: string;
   user_id: string;
@@ -39,6 +55,16 @@ export interface Contract {
   credit_remaining_kz?: number;
   discount_pct?: number;
   payment_status?: 'active' | 'expired' | 'pending';
+  // Gestão completa
+  start_date?: string | null;
+  end_date?: string | null;
+  renewal_enabled?: boolean;
+  pauses?: ContractPause[];
+  driver_id?: string | null;
+  vehicle_id?: string | null;
+  price_per_trip_kz?: number | null;
+  notes?: string | null;
+  updated_at?: string | null;
 }
 
 export interface KmBonus {
@@ -66,6 +92,13 @@ export interface ContractFormState {
   max_deviation_km: number;
   contact_name: string;
   contact_phone: string;
+  start_date: string;
+  end_date: string;
+  renewal_enabled: boolean;
+  price_per_trip_kz: string;
+  notes: string;
+  driver_id: string;
+  pauses: ContractPause[];
 }
 
 export const EMPTY_CONTRACT_FORM: ContractFormState = {
@@ -84,6 +117,13 @@ export const EMPTY_CONTRACT_FORM: ContractFormState = {
   max_deviation_km: 2,
   contact_name: '',
   contact_phone: '',
+  start_date: new Date().toISOString().split('T')[0] ?? '',
+  end_date: '',
+  renewal_enabled: false,
+  price_per_trip_kz: '',
+  notes: '',
+  driver_id: '',
+  pauses: [],
 };
 
 // ─── Constantes de domínio ────────────────────────────────────────────────────

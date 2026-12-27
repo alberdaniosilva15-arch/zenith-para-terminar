@@ -302,6 +302,13 @@ export default function AuthenticatedApp() {
             <KazeMascot
               role={effectiveRole}
               rideStatus={ride.status}
+              activeRide={ride.status !== RideStatus.IDLE ? {
+                status: ride.status,
+                origin: ride.pickup,
+                destination: ride.destination,
+                priceKz: ride.priceKz,
+                driverName: ride.driverName,
+              } : null}
               dataSaver={dataSaver}
               userName={profile?.name}
               userId={dbUser?.id}

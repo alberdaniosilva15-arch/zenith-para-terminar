@@ -36,7 +36,7 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
   const priceDisplay = ride.priceKz ? `${ride.priceKz.toLocaleString('pt-AO')} Kz` : null;
 
   return (
-    <div className="bg-[#121214] border border-primary/30 rounded-3xl p-5 shadow-2xl space-y-4 text-white">
+    <div className="liquid-glass-card rounded-[28px] p-5 space-y-4 text-white">
       
       {/* 1. Cabeçalho com Info do Passageiro e Preço */}
       <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">

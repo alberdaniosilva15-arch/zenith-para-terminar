@@ -25,6 +25,7 @@ import { cacheGet, cacheSet } from '../_shared/cache.ts';
 import { GoogleGenerativeAI } from 'https://esm.sh/@google/generative-ai@0.21.0';
 
 const GEMINI_API_KEY    = Deno.env.get('GEMINI_API_KEY')!;
+let GOOGLE_MAPS_API_KEY = Deno.env.get('GOOGLE_MAPS_API_KEY') ?? '';
 const OPENAI_API_KEY    = Deno.env.get('OPENAI_API_KEY') ?? '';
 const OPENROUTER_API_KEY = Deno.env.get('OPENROUTER_API_KEY') ?? '';
 const GROQ_API_KEY      = Deno.env.get('GROQ_API_KEY') ?? '';
@@ -122,6 +123,9 @@ const RATE_LIMITS: Record<string, number> = {
   kaze_tts:             40,
   // Transcrição de voz: um pedido por fala do utilizador.
   kaze_transcribe:      40,
+  google_places:        180,
+  google_geocode:       180,
+  google_reverse:       180,
   _default:             30,
 };
 
@@ -309,6 +313,18 @@ function cleanupUserCounters() {
 // Se a operação DB falhar, cair para o fallback em memória.
 const supabasePersist = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 const supabaseAdmin   = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+
+// A chave pode viver no secret GOOGLE_MAPS_API_KEY ou, em alternativa, na
+// tabela privada app_secrets (service_role only). Nunca vai para o browser.
+async function getGoogleMapsKey(): Promise<string> {
+  if (GOOGLE_MAPS_API_KEY) return GOOGLE_MAPS_API_KEY;
+  try {
+    const { data } = await supabaseAdmin.from('app_secrets').select('value').eq('name', 'GOOGLE_MAPS_API_KEY').maybeSingle();
+    if (data?.value) { GOOGLE_MAPS_API_KEY = String(data.value); return GOOGLE_MAPS_API_KEY; }
+  } catch { /* sem tabela/chave */ }
+  return '';
+}
+
 
 async function logAiUsage(params: { userId: string; action: string; tokensUsed?: number; estimatedCost?: number; errorReturned?: string | null; }) {
   try {
@@ -498,6 +514,114 @@ Deno.serve(async (req: Request) => {
     const { action: _a, ...payload } = body;
 
     switch (action) {
+
+      // ----------------------------------------------------------------
+      // Google Maps (Places New + Geocoding) — complementa o Mapbox, nunca o substitui.
+      // A chave vive no servidor (secret GOOGLE_MAPS_API_KEY).
+      // ----------------------------------------------------------------
+      case 'google_places': {
+        const gKey = await getGoogleMapsKey();
+        if (!gKey) return err('Pesquisa Google indisponível: chave não configurada.', 503);
+        const { query, near } = payload as { query?: string; near?: { lat: number; lng: number } };
+        const qRaw = String(query ?? '').trim();
+        if (qRaw.length < 2) return ok({ locations: [] });
+        const cacheKey = 'zr:gplaces:' + qRaw.toLowerCase().slice(0, 140) + (near ? `:${near.lat.toFixed(2)},${near.lng.toFixed(2)}` : '');
+        const hit = await cacheGet<unknown>(cacheKey);
+        if (hit) return ok(hit);
+
+        const textQuery = /luanda|angola/i.test(qRaw) ? qRaw : `${qRaw}, Luanda, Angola`;
+        const body: Record<string, unknown> = {
+          textQuery,
+          languageCode: 'pt',
+          regionCode: 'AO',
+          maxResultCount: 8,
+        };
+        const center = near && typeof near.lat === 'number' ? near : { lat: -8.8383, lng: 13.2344 };
+        body.locationBias = { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: 50000 } };
+
+        const gRes = await fetch('https://places.googleapis.com/v1/places:searchText', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': gKey,
+            'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.rating',
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!gRes.ok) {
+          const detail = await gRes.text().catch(() => '');
+          console.warn('[gemini-proxy] google_places erro:', gRes.status, detail.slice(0, 200));
+          return ok({ locations: [] });
+        }
+        const gData = await gRes.json();
+        const TYPE_MAP: Record<string, string> = {
+          school: 'escola', university: 'escola', primary_school: 'escola', secondary_school: 'escola',
+          hospital: 'hospital', doctor: 'hospital', pharmacy: 'servico',
+          restaurant: 'restaurante', cafe: 'restaurante', bar: 'restaurante', bakery: 'restaurante',
+          lodging: 'hospedaria', hotel: 'hospedaria',
+          neighborhood: 'bairro', sublocality: 'bairro', locality: 'bairro', political: 'bairro',
+          route: 'rua', street_address: 'rua', premise: 'rua',
+          shopping_mall: 'servico', supermarket: 'servico', store: 'servico',
+        };
+        const locations = (Array.isArray(gData?.places) ? gData.places : []).map((pl: any) => ({
+          name: pl?.displayName?.text ?? pl?.formattedAddress ?? 'Local',
+          type: TYPE_MAP[pl?.primaryType ?? ''] ?? 'servico',
+          description: pl?.formattedAddress ?? 'Luanda, Angola',
+          coords: { lat: pl?.location?.latitude, lng: pl?.location?.longitude },
+          rating: typeof pl?.rating === 'number' ? pl.rating : undefined,
+          source: 'google',
+        })).filter((l: any) => typeof l.coords.lat === 'number' && typeof l.coords.lng === 'number');
+
+        const result = { locations };
+        await cacheSet(cacheKey, result, 600);
+        return ok(result);
+      }
+
+      case 'google_geocode': {
+        const gKey = await getGoogleMapsKey();
+        if (!gKey) return err('Geocoding Google indisponível: chave não configurada.', 503);
+        const { address } = payload as { address?: string };
+        const addr = String(address ?? '').trim();
+        if (addr.length < 2) return err('Endereço em falta.', 400);
+        const cacheKey = 'zr:ggeo:' + addr.toLowerCase().slice(0, 160);
+        const hit = await cacheGet<unknown>(cacheKey);
+        if (hit) return ok(hit);
+        const query = /luanda|angola/i.test(addr) ? addr : `${addr}, Luanda, Angola`;
+        const gRes = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(query)}&region=ao&language=pt&key=${gKey}`,
+          { signal: AbortSignal.timeout(6000) },
+        );
+        if (!gRes.ok) return ok({ result: null });
+        const gData = await gRes.json();
+        const first = gData?.results?.[0];
+        const loc = first?.geometry?.location;
+        const result = typeof loc?.lat === 'number' && typeof loc?.lng === 'number'
+          ? { result: { name: first.formatted_address ?? addr, address: first.formatted_address ?? addr, coords: { lat: loc.lat, lng: loc.lng } } }
+          : { result: null };
+        if (result.result) await cacheSet(cacheKey, result, 86400);
+        return ok(result);
+      }
+
+      case 'google_reverse': {
+        const gKey = await getGoogleMapsKey();
+        if (!gKey) return err('Geocoding Google indisponível: chave não configurada.', 503);
+        const { lat, lng } = payload as { lat?: number; lng?: number };
+        if (typeof lat !== 'number' || typeof lng !== 'number') return err('Coordenadas em falta.', 400);
+        const cacheKey = `zr:grev:${lat.toFixed(4)},${lng.toFixed(4)}`;
+        const hit = await cacheGet<unknown>(cacheKey);
+        if (hit) return ok(hit);
+        const gRes = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&region=ao&language=pt&key=${gKey}`,
+          { signal: AbortSignal.timeout(6000) },
+        );
+        if (!gRes.ok) return ok({ address: null });
+        const gData = await gRes.json();
+        const first = gData?.results?.[0];
+        const result = { address: first?.formatted_address ?? null, name: first?.address_components?.[1]?.long_name ?? null };
+        if (result.address) await cacheSet(cacheKey, result, 86400);
+        return ok(result);
+      }
 
       // ----------------------------------------------------------------
       case 'search_locations': {

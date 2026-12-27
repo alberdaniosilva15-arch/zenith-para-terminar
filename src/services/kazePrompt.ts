@@ -20,6 +20,15 @@ export interface KazeRideInfo {
   etaMin?: number;
 }
 
+export interface KazeRecentRide {
+  id?: string;
+  status?: string;
+  origin?: string | null;
+  destination?: string | null;
+  priceKz?: number | null;
+  createdAt?: string | null;
+}
+
 export interface KazeRuntime {
   surface: KazeSurface;
   role: KazeRole;
@@ -32,6 +41,7 @@ export interface KazeRuntime {
   screen?: string;
   hasActiveRide?: boolean;
   ride?: KazeRideInfo | null;
+  recentRides?: KazeRecentRide[] | null;
   pendingAction?: { type: string; title: string; summary?: string } | null;
   /** ISO da hora em Luanda. Default: agora. */
   nowIso?: string;
@@ -105,11 +115,22 @@ export function buildKazeContext(ctx: KazeRuntime): string {
     corrida = `\n[CORRIDA ACTIVA: ${detalhes || 'sim'}]`;
   }
 
+  let historico = '';
+  if (ctx.recentRides && ctx.recentRides.length > 0) {
+    const linhas = ctx.recentRides.slice(0, 5).map((r) => {
+      const data = r.createdAt ? new Date(r.createdAt).toLocaleDateString('pt-AO') : '';
+      const preco = r.priceKz != null ? ` · ${Number(r.priceKz).toLocaleString('pt-AO')} Kz` : '';
+      const estado = r.status ? `[${r.status}]` : '';
+      return `  - ${data} ${estado} ${r.origin ?? '—'} → ${r.destination ?? '—'}${preco}`.trim();
+    });
+    historico = `\n[HISTÓRICO RECENTE DO UTILIZADOR (últimas viagens):\n${linhas.join('\n')}\n]`;
+  }
+
   const pendente = ctx.pendingAction
     ? `\n[ACÇÃO PENDENTE A CONFIRMAR: ${ctx.pendingAction.type} — ${ctx.pendingAction.title}${ctx.pendingAction.summary ? ` (${ctx.pendingAction.summary})` : ''}. Pergunta/confirma antes de executar.]`
     : '';
 
-  return `${nome}${papel}${ecra}${bairro}${localizacao}${hora}${corrida}${pendente}`;
+  return `${nome}${papel}${ecra}${bairro}${localizacao}${hora}${corrida}${historico}${pendente}`;
 }
 
 export const KAZE_PROMPT_BASE = `Tu és o KAZE, o assistente integrado da Zenith Ride — uma app de táxi e mobilidade urbana de Luanda, Angola.
@@ -143,7 +164,8 @@ Quando o utilizador quiser fazer algo na app, chama a ferramenta adequada:
 5. Histórico → navigate_app(screen="rides").
 6. Cancelar corrida → cancel_current_ride(reason). Confirma antes.
 7. Estado da corrida → get_current_ride() — nunca inventes ETA nem motorista.
-8. Navegar entre ecrãs → navigate_app(screen).
+8. Histórico de viagens → get_ride_history() (últimas viagens do utilizador; usa o bloco HISTÓRICO RECENTE quando existir).
+9. Navegar entre ecrãs → navigate_app(screen).
 - Conversa normal NÃO chama ferramentas.
 - Acções irreversíveis (cancelar corrida, criar contrato): resume em 1 linha e espera pelo "sim".
 
@@ -224,6 +246,9 @@ export const KAZE_APP_TOOLS = [
             destination_address: { type: 'STRING', description: 'Endereço de destino' },
             time_start: { type: 'STRING', description: 'Hora de ida no formato HH:MM (ex: 07:30)' },
             time_end: { type: 'STRING', description: 'Hora de regresso no formato HH:MM (ex: 13:00)' },
+            origin_address: { type: 'STRING', description: 'Ponto de recolha (vazio = localização actual do utilizador)' },
+            contact_name: { type: 'STRING', description: 'Nome do responsável (opcional)' },
+            contact_phone: { type: 'STRING', description: 'Telemóvel do responsável (opcional)' },
           },
           required: ['contract_type', 'destination_address', 'time_start', 'time_end'],
         },
@@ -237,6 +262,16 @@ export const KAZE_APP_TOOLS = [
         name: 'get_current_ride',
         description: 'Devolve o estado real da corrida activa do utilizador (estado, origem, destino, preço, motorista, ETA quando disponível).',
         parameters: { type: 'OBJECT', properties: {} },
+      },
+      {
+        name: 'get_ride_history',
+        description: 'Devolve o histórico recente de viagens do utilizador (últimas 5-10 corridas: data, origem, destino, estado e preço).',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            limit: { type: 'NUMBER', description: 'Quantas viagens devolver (máximo 10)' },
+          },
+        },
       },
       {
         name: 'navigate_app',

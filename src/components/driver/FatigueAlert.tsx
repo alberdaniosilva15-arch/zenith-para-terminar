@@ -13,7 +13,7 @@ const FatigueAlert: React.FC<FatigueAlertProps> = ({ isOnline, onlineHours }) =>
   const isCritical = onlineHours >= 8;
 
   return (
-    <div className={`rounded-[2rem] border p-4 ${
+    <div className={`liquid-glass-card rounded-[24px] border p-4 ${
       isCritical
         ? 'border-red-500/30 bg-red-500/10 text-red-100'
         : 'border-yellow-500/30 bg-yellow-500/10 text-yellow-100'

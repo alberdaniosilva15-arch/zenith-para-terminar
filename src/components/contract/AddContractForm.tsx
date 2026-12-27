@@ -13,6 +13,7 @@ import {
   Toggle,
 } from './ContractUi';
 import type { ContractType, ContractFormState } from './ContractUi';
+import type { DriverOption } from './EditContractModal';
 
 interface AddContractFormProps {
   activeContractType: ContractType;
@@ -23,6 +24,7 @@ interface AddContractFormProps {
   saveError: string | null;
   onSubmit: (e: React.FormEvent) => void;
   onCancel: () => void;
+  drivers?: DriverOption[];
 }
 
 const AddContractForm: React.FC<AddContractFormProps> = ({
@@ -34,6 +36,7 @@ const AddContractForm: React.FC<AddContractFormProps> = ({
   saveError,
   onSubmit,
   onCancel,
+  drivers = [],
 }) => {
   const showGuardianFields = activeContractType === 'school' || activeContractType === 'family';
 
@@ -165,6 +168,56 @@ const AddContractForm: React.FC<AddContractFormProps> = ({
             />
           </div>
         </div>
+
+        <div className="zr-inline" style={{ gap: '16px' }}>
+          <div style={{ flex: 1 }}>
+            <p className="zr-label">Data de início</p>
+            <input
+              type="date"
+              value={form.start_date}
+              onChange={e => onFormChange(p => ({ ...p, start_date: e.target.value }))}
+              className="zr-input"
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <p className="zr-label">Data de fim (opcional)</p>
+            <input
+              type="date"
+              value={form.end_date}
+              onChange={e => onFormChange(p => ({ ...p, end_date: e.target.value }))}
+              className="zr-input"
+            />
+          </div>
+        </div>
+
+        <Toggle
+          label="Renovação automática (renova +30 dias no fim)"
+          value={form.renewal_enabled}
+          onChange={v => onFormChange(p => ({ ...p, renewal_enabled: v }))}
+        />
+
+        <div>
+          <label className="zr-label">Motorista fixo (opcional)</label>
+          <select
+            className="zr-select"
+            value={form.driver_id}
+            onChange={e => onFormChange(p => ({ ...p, driver_id: e.target.value }))}
+          >
+            <option value="">Sem motorista fixo</option>
+            {drivers.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}{d.plate ? ` · ${d.plate}` : ''}{d.vehicle ? ` · ${d.vehicle}` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <ZField
+          label="Preço por viagem (Kz, opcional)"
+          value={form.price_per_trip_kz}
+          onChange={v => onFormChange(p => ({ ...p, price_per_trip_kz: v }))}
+          placeholder="Ex: 3500"
+        />
 
         {/* Toggles */}
         <div className="zr-stack" style={{ gap: '8px' }}>

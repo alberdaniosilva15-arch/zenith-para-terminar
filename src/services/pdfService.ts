@@ -48,6 +48,15 @@ export interface ContractData {
   route_deviation_alert: boolean;
   max_deviation_km: number;
   parent_monitoring: boolean;
+  start_date?: string | null;
+  end_date?: string | null;
+  renewal_enabled?: boolean;
+  contact_name?: string | null;
+  contact_phone?: string | null;
+  credit_remaining_kz?: number | null;
+  payment_status?: string | null;
+  pauses?: Array<{ start: string; end: string; label?: string }>;
+  trips?: Array<{ date?: string | null; origin?: string | null; dest?: string | null; status?: string | null; price?: number | null }>;
 }
 
 export interface FleetBillingPdfData {
@@ -383,6 +392,37 @@ export async function buildContractPDF(c: ContractData): Promise<string> {
   doc.text(`B\u00F3nus dispon\u00EDvel: ${(c.bonus_kz ?? 0).toFixed(0)} AOA`, M, y); y += 6;
   if (c.route_deviation_alert) {
     doc.text(`Alerta de desvio activo (m\u00E1x. ${c.max_deviation_km} km)`, M, y); y += 6;
+  }
+  if (c.start_date || c.end_date) {
+    doc.text(`Vig\u00EAncia: ${c.start_date ?? '—'} at\u00E9 ${c.end_date ?? 'sem fim'}${c.renewal_enabled ? ' (renova\u00E7\u00E3o autom\u00E1tica)' : ''}`, M, y); y += 6;
+  }
+  if (c.contact_name || c.contact_phone) {
+    doc.text(`Respons\u00E1vel: ${c.contact_name ?? '—'} ${c.contact_phone ? '\u00B7 ' + c.contact_phone : ''}`, M, y); y += 6;
+  }
+  if (c.credit_remaining_kz != null) {
+    doc.text(`Saldo do contrato: ${Number(c.credit_remaining_kz).toLocaleString('pt-AO')} Kz`, M, y); y += 6;
+  }
+  if (c.pauses && c.pauses.length > 0) {
+    const pauseTxt = c.pauses.map(p => `${p.start} a ${p.end}${p.label ? ' (' + p.label + ')' : ''}`).join('; ');
+    const pauseLines = doc.splitTextToSize(`Pausas: ${pauseTxt}`, W - M * 2);
+    doc.text(pauseLines, M, y); y += pauseLines.length * 4 + 2;
+  }
+  if (c.trips && c.trips.length > 0) {
+    y += 2;
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(30, 30, 30);
+    doc.text('VIAGENS DO CONTRATO', M, y); y += 5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(60, 60, 60);
+    for (const t of c.trips.slice(0, 20)) {
+      if (y > 250) { doc.addPage(); y = 20; }
+      const dt = t.date ? new Date(t.date).toLocaleDateString('pt-AO') : '—';
+      const statusLbl = t.status === 'completed' ? 'Conclu\u00EDda' : t.status === 'cancelled' ? 'Cancelada' : (t.status ?? '—');
+      const priceLbl = t.price != null ? `${Number(t.price).toLocaleString('pt-AO')} Kz` : '—';
+      const line = `${dt}  ${t.origin ?? '—'} \u2192 ${t.dest ?? '—'}  [${statusLbl}]  ${priceLbl}`;
+      doc.text(doc.splitTextToSize(line, W - M * 2), M, y);
+      y += 4.2;
+    }
+    y += 3;
+    doc.setFontSize(8);
   }
   if (c.parent_monitoring) {
     y += 3;

@@ -14,7 +14,7 @@ interface DriverRechargeProps {
 const PACKAGES = [
   { id: 'basico', amount: 10000, credit: 45000, label: 'Básico', desc: 'Lucro até ~45.000 Kz', color: 'border-primary/30 hover:border-primary/60' },
   { id: 'standard', amount: 20000, credit: 90000, label: 'Standard', desc: 'Lucro até ~90.000 Kz', color: 'border-primary/50 hover:border-primary/80' },
-  { id: 'premium', amount: 50000, credit: 225000, label: 'Premium', desc: 'Lucro até ~225.000 Kz', color: 'border-yellow-500/50 hover:border-yellow-500/80' },
+  { id: 'premium', amount: 50000, credit: 225000, label: 'Premium', desc: 'Lucro até ~225.000 Kz', color: 'border-white/40 hover:border-white/70' },
 ];
 
 export default function DriverRecharge({ onClose, onSuccess }: DriverRechargeProps) {
@@ -77,7 +77,7 @@ export default function DriverRecharge({ onClose, onSuccess }: DriverRechargePro
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-[#0A0A0A] border border-primary/20 rounded-2xl w-full max-w-md overflow-hidden">
+      <div className="liquid-glass-card rounded-[28px] w-full max-w-md overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-white/5">
           <h3 className="font-black text-white text-sm uppercase tracking-widest">
@@ -103,7 +103,7 @@ export default function DriverRecharge({ onClose, onSuccess }: DriverRechargePro
                 <button
                   key={pkg.id}
                   onClick={() => handleSelect(pkg)}
-                  className={`w-full p-4 rounded-xl border ${pkg.color} bg-white/5 text-left transition-all hover:bg-white/10`}
+                  className={`w-full p-4 rounded-xl border ${pkg.color} liquid-glass-subcard text-left transition-all hover:border-white/30`}
                 >
                   <div className="flex items-center justify-between">
                     <div>
@@ -144,7 +144,7 @@ export default function DriverRecharge({ onClose, onSuccess }: DriverRechargePro
               <div className="flex gap-3">
                 <button
                   onClick={() => setStep('select')}
-                  className="flex-1 py-3 bg-white/5 text-white/60 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-white/10 transition-colors"
+                  className="flex-1 py-3 zr-button zr-button--secondary zr-button--sm font-bold text-xs uppercase tracking-widest"
                 >
                   Voltar
                 </button>
@@ -208,7 +208,7 @@ export default function DriverRecharge({ onClose, onSuccess }: DriverRechargePro
               </div>
               <button
                 onClick={() => setStep('select')}
-                className="w-full py-3 bg-white/5 text-white/60 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-white/10 transition-colors"
+                className="w-full py-3 zr-button zr-button--secondary zr-button--sm font-bold text-xs uppercase tracking-widest"
               >
                 Tentar de Novo
               </button>

@@ -169,7 +169,7 @@ export default function DriverTierCard({ driverId }: DriverTierCardProps) {
   }
 
   return (
-    <div className="rounded-[2.5rem] border border-[#f1f1f1]/20 bg-[#0A0A0A] p-5 text-white shadow-2xl">
+    <div className="liquid-glass-card rounded-[28px] p-5 text-white">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[9px] font-black uppercase tracking-[0.22em] text-[#f1f1f1]/70">Progressão Zenith</p>
@@ -178,7 +178,7 @@ export default function DriverTierCard({ driverId }: DriverTierCardProps) {
             Rating {profile.rating.toFixed(1)} · {profile.total_rides} corridas · nível {profile.level}
           </p>
         </div>
-        <div className="rounded-full border border-[#f1f1f1]/25 bg-[#f1f1f1]/10 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#f1f1f1]">
+        <div className="liquid-glass-subcard rounded-full px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white/90">
           {scoreUnavailable ? 'Zenith Score indisponivel' : `Zenith Score ${Math.round(score?.score ?? 0)}`}
         </div>
       </div>
@@ -188,7 +188,7 @@ export default function DriverTierCard({ driverId }: DriverTierCardProps) {
           <span>Progresso para o próximo tier</span>
           <span>{tierState.progressPct}%</span>
         </div>
-        <div className="h-3 overflow-hidden rounded-full bg-surface-2">
+        <div className="h-3 overflow-hidden rounded-full bg-black/50 border border-white/10">
           <div
             className="h-full rounded-full"
             style={{
@@ -210,7 +210,7 @@ export default function DriverTierCard({ driverId }: DriverTierCardProps) {
 
       <div className="mt-5 grid gap-2">
         {tierState.currentTier.benefits.map((benefit) => (
-          <div key={benefit} className="rounded-2xl border border-white/10 bg-surface-container px-4 py-3 text-[11px] font-bold text-white/75">
+          <div key={benefit} className="liquid-glass-subcard rounded-2xl px-4 py-3 text-[11px] font-bold text-white/80">
             {benefit}
           </div>
         ))}

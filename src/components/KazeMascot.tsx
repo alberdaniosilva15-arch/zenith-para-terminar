@@ -80,6 +80,7 @@ interface KazeMascotProps {
   onCancelRide?:   (reason?: string) => Promise<void>;
   onNavigate?:     (path: string) => void;
   userLocation?:   LatLng | null;
+  activeRide?:     { status: string; origin?: string; destination?: string; priceKz?: number; driverName?: string } | null;
 }
 
 interface ChatMessage {
@@ -155,6 +156,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
   onCancelRide,
   onNavigate,
   userLocation,
+  activeRide,
 }) => {
   const showToast = useAppStore((s) => s.showToast);
   const [isOpen,          setIsOpen]          = useState(false);
@@ -236,6 +238,31 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
   // acesso ao estado mais recente (acção pendente + executor) sem obrigar a
   // recriar a sessão a cada render — que cortaria o áudio a meio da conversa.
   const pendingActionRef = useRef<KazeProposedAction | null>(null);
+  const [recentRides, setRecentRides] = useState<Array<{ id?: string; status?: string; origin?: string | null; destination?: string | null; priceKz?: number | null; createdAt?: string | null }>>([]);
+  const recentRidesRef = useRef(recentRides);
+  useEffect(() => { recentRidesRef.current = recentRides; }, [recentRides]);
+
+  // Histórico recente (5 viagens) para o Kaze responder "qual foi a minha última corrida?"
+  useEffect(() => {
+    if (!userId) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('rides')
+          .select('id,status,origin_address,dest_address,price_kz,created_at')
+          .eq('passenger_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(5);
+        if (!mounted) return;
+        setRecentRides((data ?? []).map((r: any) => ({
+          id: r.id, status: r.status, origin: r.origin_address, destination: r.dest_address,
+          priceKz: r.price_kz, createdAt: r.created_at,
+        })));
+      } catch { /* histórico é opcional */ }
+    })();
+    return () => { mounted = false; };
+  }, [userId]);
   const executeActionRef = useRef<((action: KazeProposedAction) => Promise<void>) | null>(null);
   const scrollRef        = useRef<HTMLDivElement>(null);
   const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -419,16 +446,27 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
             return;
           }
           const c = action.data;
+          const destAddress = c.destinationAddress || c.address || 'Luanda';
+          const originAddress = c.originAddress || c.origin || 'Minha localização actual';
+          const originCoords = c.originCoords || null;
           const { error: dbError } = await supabase.from('contracts').insert({
-            user_id:       userId,
-            contract_type: c.contractType,
-            title:         c.title,
-            address:       c.address,
-            dest_lat:      c.destLat,
-            dest_lng:      c.destLng,
-            time_start:    c.timeStart,
-            time_end:      c.timeEnd,
-            active:        true,
+            user_id:        userId,
+            contract_type:  c.contractType,
+            title:          c.title,
+            address:        destAddress,
+            origin_address: originAddress,
+            dest_address:   destAddress,
+            origin_lat:     originCoords?.lat ?? c.destLat,
+            origin_lng:     originCoords?.lng ?? c.destLng,
+            dest_lat:       c.destLat,
+            dest_lng:       c.destLng,
+            time_start:     c.timeStart,
+            time_end:       c.timeEnd,
+            contact_name:   c.contactName ?? null,
+            contact_phone:  c.contactPhone ?? null,
+            start_date:     c.startDate ?? new Date().toISOString().split('T')[0],
+            renewal_enabled: false,
+            active:         true,
           });
 
           if (dbError) {
@@ -577,7 +615,16 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           userAddress: effectiveAddress || undefined,
           userDistrict: effectiveDistrict,
           hasActiveRide: rideStatus !== RideStatus.IDLE,
-          ride: rideStatus !== RideStatus.IDLE ? { status: rideStatus } : null,
+          ride: rideStatus !== RideStatus.IDLE
+            ? {
+                status: activeRide?.status || rideStatus,
+                origin: activeRide?.origin,
+                destination: activeRide?.destination,
+                priceKz: activeRide?.priceKz,
+                driverName: activeRide?.driverName,
+              }
+            : null,
+          recentRides: recentRidesRef.current,
           currentScreen: typeof window !== 'undefined' ? window.location.pathname : '/',
           pendingAction,
         });
@@ -1074,7 +1121,15 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       (effectiveCoords ? mapService.districtFromCoords(effectiveCoords) : null);
 
     const currentScreen = typeof window !== 'undefined' ? window.location.pathname : '/';
-    const rideInfo = rideStatus !== RideStatus.IDLE ? { status: rideStatus } : null;
+    const rideInfo = rideStatus !== RideStatus.IDLE
+      ? {
+          status: activeRide?.status || rideStatus,
+          origin: activeRide?.origin,
+          destination: activeRide?.destination,
+          priceKz: activeRide?.priceKz,
+          driverName: activeRide?.driverName,
+        }
+      : null;
 
     const toolContext = {
       userId,
@@ -1085,6 +1140,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       userDistrict: districtVoz,
       hasActiveRide: rideStatus !== RideStatus.IDLE,
       ride: rideInfo,
+      recentRides: recentRidesRef.current,
       currentScreen,
       pendingAction: pendingActionRef.current,
     };
@@ -1163,6 +1219,26 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
             const args = (call.args ?? {}) as Record<string, unknown>;
             setLiveToolHint(`Kaze a executar: ${KAZE_LIVE_TOOL_LABELS[name] ?? name}`);
             try {
+              // Confirmação de uma acção já pendente: não voltar a resolver
+              // (geocoding/rota/preço) — executar já o que o utilizador confirmou.
+              const TOOL_ACTION_TYPE: Record<string, string> = {
+                request_ride: 'REQUEST_RIDE',
+                schedule_ride: 'SCHEDULE_RIDE',
+                create_contract: 'CREATE_CONTRACT',
+                cancel_current_ride: 'CANCEL_RIDE',
+                navigate_app: 'NAVIGATE_APP',
+              };
+              const pendingNow = pendingActionRef.current;
+              if (pendingNow && pendingNow.status === 'pending' && TOOL_ACTION_TYPE[name] === pendingNow.type) {
+                await executeActionRef.current?.({ ...pendingNow, status: 'confirmed' });
+                return {
+                  ok: true,
+                  actionStatus: 'confirmed',
+                  summary: 'Acção confirmada e executada com sucesso.',
+                  sayToUser: 'Confirmado! Já está feito.',
+                };
+              }
+
               const result = await kazeAppAgent.resolveToolCall(name, args, toolContext);
               const action = result?.action as KazeProposedAction | undefined;
 

@@ -24,7 +24,7 @@ const IncomingRidePopup: React.FC<IncomingRidePopupProps> = ({
 
   if (isAuctionRide) {
     return (
-      <div className="bg-surface-container-low border-2 border-primary p-8 rounded-[3.5rem] shadow-[0_40px_100px_rgba(241, 241, 241, 0.1)] animate-in slide-in-from-bottom-20 duration-500">
+      <div className="liquid-glass-card rounded-[28px] p-6 animate-in slide-in-from-bottom-20 duration-500">
         <div className="flex items-center gap-3 mb-5">
           <span className="material-symbols-outlined" style={{fontSize:'inherit'}}>my_location</span>
           <div>
@@ -42,14 +42,14 @@ const IncomingRidePopup: React.FC<IncomingRidePopupProps> = ({
           <button
             onClick={onDeclineAuction}
             disabled={actionLoading}
-            className="py-5 rounded-3xl font-black text-[10px] uppercase bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all disabled:opacity-60"
+            className="py-4 rounded-2xl zr-button zr-button--secondary flex-1 text-[10px] disabled:opacity-60"
           >
             Recusar
           </button>
           <button
             onClick={onConfirmAuction}
             disabled={actionLoading}
-            className="py-5 rounded-3xl font-black text-[10px] uppercase bg-primary text-white shadow-xl hover:bg-primary transition-all active:scale-95 disabled:opacity-60"
+            className="py-4 rounded-2xl zr-button flex-1 text-[10px] active:scale-95 disabled:opacity-60"
           >
             {actionLoading ? <Spinner /> : 'CONFIRMAR'}
           </button>
@@ -59,7 +59,7 @@ const IncomingRidePopup: React.FC<IncomingRidePopupProps> = ({
   }
 
   return (
-    <div className="bg-surface-container-low border-2 border-outline-variant p-8 rounded-[3.5rem] shadow-2xl animate-in slide-in-from-bottom-20 duration-500">
+    <div className="liquid-glass-card rounded-[28px] p-6 animate-in slide-in-from-bottom-20 duration-500">
       <div className="flex items-center gap-3 mb-5">
         <div className="w-3 h-3 bg-primary rounded-full animate-ping" />
         <div>
@@ -80,14 +80,14 @@ const IncomingRidePopup: React.FC<IncomingRidePopupProps> = ({
       <div className="grid grid-cols-2 gap-3">
         <button
           onClick={onIgnoreSearching}
-          className="py-5 rounded-3xl font-black text-[10px] uppercase bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all"
+          className="py-4 rounded-2xl zr-button zr-button--secondary flex-1 text-[10px]"
         >
           Ignorar
         </button>
         <button
           onClick={() => onAcceptSearching(incomingRide.id)}
           disabled={actionLoading}
-          className="py-5 rounded-3xl font-black text-[10px] uppercase bg-[#0A0A0A] text-white shadow-xl hover:bg-surface-container-highest transition-all active:scale-95 disabled:opacity-60"
+          className="py-4 rounded-2xl zr-button flex-1 text-[10px] active:scale-95 disabled:opacity-60"
         >
           {actionLoading ? <Spinner /> : 'ACEITAR'}
         </button>
@@ -109,8 +109,8 @@ const InfoRow: React.FC<{ icon: string; label: string; value: string }> = ({ ico
 
 const Pill: React.FC<{ label: string; blue?: boolean }> = ({ label, blue }) => (
   <span
-    className={`text-[10px] font-black px-3 py-1.5 rounded-full ${
-      blue ? 'bg-primary text-white' : 'bg-surface-container-low text-on-surface-variant'
+    className={`text-[10px] font-black px-3 py-1.5 rounded-full border ${
+      blue ? 'liquid-glass-subcard border-white/40 text-white' : 'bg-white/5 border-white/10 text-white/70'
     }`}
   >
     {label}

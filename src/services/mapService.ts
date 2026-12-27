@@ -11,6 +11,7 @@ import type { LatLng, LocationResult } from '../types';
 import { haversineKm as _haversineKm, haversineMeters as _haversineMeters } from '../lib/geo';
 import { searchAngolaLocationsLazy } from './angolaLocationsService';
 import { POPULAR_LOCATIONS } from '../data/popularLocations';
+import { googlePlaces, googleGeocode, googleReverseGeocode } from '../lib/googleMaps';
 
 // ⚠️ Leitura ESTÁTICA, sem `import.meta.env?.`. O optional chaining derrota a
 // substituição estática do Vite e obriga a inlinar o objecto `import.meta.env`
@@ -381,6 +382,17 @@ export const mapService = {
       }
     }
 
+    // 2b. Google Geocoding (cobertura muito superior em Luanda: ruas e bairros)
+    try {
+      const g = await googleGeocode(address);
+      if (g?.coords) {
+        geocodeCache.set(cacheKey, g.coords);
+        return g.coords;
+      }
+    } catch (err) {
+      console.warn('[mapService.geocodeAddress] Google falhou:', err);
+    }
+
     // 3. Photon como ÚLTIMA rede — e é aqui que se salvam os bairros.
     // O Mapbox devolve vazio para 'Belas', 'Viana', 'Rocha Pinto'… Este passo
     // evita que um contrato fique com as coordenadas por omissão de Luanda
@@ -406,6 +418,12 @@ export const mapService = {
       const name = await mapboxReverseGeocode(coords);
       if (name) return name;
     }
+
+    // 1b. Google Reverse Geocoding
+    try {
+      const gName = await googleReverseGeocode(coords);
+      if (gName) return gName;
+    } catch { /* segue para fallback local */ }
 
     // 2. Fallback: bairro mais próximo da lista estática
     return nearestNeighbourhood(coords);
@@ -514,10 +532,13 @@ export const mapService = {
       return [];
     });
 
-    const [localResults, mapboxResults, photonResults] = await Promise.all([
+    const googlePromise = googlePlaces(query, userPos).catch(() => []);
+
+    const [localResults, mapboxResults, photonResults, googleResults] = await Promise.all([
       localPromise,
       mapboxPromise,
       photonPromise,
+      googlePromise,
     ]);
 
     if (signal?.aborted) {
@@ -540,6 +561,15 @@ export const mapService = {
 
     for (const c of combined) {
       seenNames.add(normalizeLocationText(c.name));
+    }
+
+    // 3a. Google Places (cobertura de ruas/bairros de Luanda) logo a seguir aos locais
+    for (const g of googleResults) {
+      const gNorm = normalizeLocationText(g.name);
+      if (gNorm && !seenNames.has(gNorm)) {
+        seenNames.add(gNorm);
+        combined.push(g);
+      }
     }
 
     // 3b. Bairros do Photon — a seguir aos locais e ANTES do Mapbox, porque é

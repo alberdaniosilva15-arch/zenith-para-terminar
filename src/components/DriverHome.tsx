@@ -606,6 +606,14 @@ const DriverHome: React.FC<DriverHomeProps> = ({
                 Ver Carteira e Extrato →
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => navigate('/contrato')}
+              className="w-full mt-2 py-2.5 rounded-2xl liquid-glass-subcard border border-white/10 text-[11px] font-bold uppercase tracking-[0.12em] text-white/90 flex items-center justify-center gap-2 active:scale-[0.98] transition"
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '17px' }}>description</span>
+              Contratos atribuídos
+            </button>
           </div>
 
           {/* Botão de Controle Principal (Online / Offline) */}

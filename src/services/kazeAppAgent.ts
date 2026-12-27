@@ -55,11 +55,17 @@ export interface KazeProposedContract {
   contractType: 'school' | 'family' | 'corporate';
   title: string;
   address: string;
+  origin: string;
+  originAddress: string;
+  originCoords: LatLng;
   destinationAddress: string;
   destLat: number;
   destLng: number;
   timeStart: string;
   timeEnd: string;
+  contactName?: string;
+  contactPhone?: string;
+  startDate?: string;
 }
 
 export interface KazeProposedAction {
@@ -231,6 +237,8 @@ export interface ContextoDeVoz {
   currentScreen?: string;
   /** Detalhes reais da corrida activa, quando existem. */
   ride?: KazeRideInfo | null;
+  /** Últimas viagens do utilizador (para o histórico e get_ride_history). */
+  recentRides?: Array<{ id?: string; status?: string; origin?: string | null; destination?: string | null; priceKz?: number | null; createdAt?: string | null }>;
 }
 
 /**
@@ -313,6 +321,7 @@ export function runtimeFromContext(
     screen: context.currentScreen ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
     hasActiveRide: !!context.hasActiveRide || !!context.ride,
     ride: context.ride ?? null,
+    recentRides: context.recentRides ?? null,
     pendingAction: context.pendingAction
       ? { type: context.pendingAction.type, title: context.pendingAction.title, summary: context.pendingAction.summary }
       : null,
@@ -336,7 +345,7 @@ export function runtimeFromContext(
  * 2,5 s deixa passar os casos que hoje já funcionam (2,2 s) e transforma o
  * silêncio infinito numa resposta honesta. Não altera preços nem rotas.
  */
-const PRAZO_FERRAMENTA_VOZ_MS = 2_500;
+const PRAZO_FERRAMENTA_VOZ_MS = 9_000;
 
 export class KazeAppAgent {
   /**
@@ -925,28 +934,54 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
       }
 
       case 'create_contract': {
-        const destStr = cleanDestinationQuery(args.destination_address || 'Luanda');
+        const rawDest = args.destination_address || args.dest_address || '';
+        if (!rawDest) return { text: 'Para onde é o contrato? Diz-me a escola, empresa ou destino.' };
+        let destStr = cleanDestinationQuery(rawDest);
         const titleStr = args.title || `Contrato ${args.contract_type || 'Escolar'}`;
         const timeStart = args.time_start || '07:30';
         const timeEnd = args.time_end || '13:00';
-        let destCoords = await mapService.geocodeAddress(destStr);
-        if (!destCoords) destCoords = { lat: -8.9280, lng: 13.1950 };
+        const originStr = (args.origin_address || args.origin)
+          ? cleanDestinationQuery(args.origin_address || args.origin)
+          : (context.userAddress || 'Minha localização actual');
+        let originCoords = context.userLocation || null;
+        if (!originCoords && originStr && originStr !== 'Minha localização actual') {
+          originCoords = await Promise.race([
+            mapService.geocodeAddress(originStr),
+            new Promise<null>((res) => setTimeout(() => res(null), 1500)),
+          ]);
+        }
+        if (!originCoords) originCoords = LUANDA_CENTER;
+        let destCoords = await Promise.race([
+          mapService.geocodeAddress(destStr),
+          new Promise<null>((res) => setTimeout(() => res(null), 2000)),
+        ]);
+        if (!destCoords) {
+          const search = await mapService.searchPlaces(destStr, originCoords).catch(() => []);
+          destCoords = search[0]?.coords ?? { lat: -8.9280, lng: 13.1950 };
+          if (search[0]?.name) destStr = search[0].name;
+        }
 
         const proposedContract: KazeProposedContract = {
-          contractType: args.contract_type || 'school',
+          contractType: (args.contract_type as KazeProposedContract['contractType']) || 'school',
           title: titleStr,
-          address: 'Luanda',
+          address: destStr,
+          origin: originStr,
+          originAddress: originStr,
+          originCoords,
           destinationAddress: destStr,
           destLat: destCoords.lat,
           destLng: destCoords.lng,
           timeStart,
           timeEnd,
+          contactName: typeof args.contact_name === 'string' ? args.contact_name : undefined,
+          contactPhone: typeof args.contact_phone === 'string' ? args.contact_phone : undefined,
+          startDate: new Date().toISOString().split('T')[0],
         };
 
-        const summaryText = `🎓 Contrato: ${titleStr} (${timeStart} - ${timeEnd}) para ${destStr}`;
+        const summaryText = `Contrato: ${titleStr} (${timeStart} - ${timeEnd}) · ${originStr} → ${destStr}`;
 
         return {
-          text: `Preparei a proposta do teu **${titleStr}** para **${destStr}** (${timeStart} - ${timeEnd}).\n\nQueres que active o contrato agora?`,
+          text: `Preparei a proposta do teu **${titleStr}** para **${destStr}** (${timeStart} - ${timeEnd}), com recolha em ${originStr}.\n\nQueres que active o contrato agora?`,
           speakText: `Preparei o teu contrato para ${destStr}. Posso confirmar?`,
           isConfirmationQuery: true,
           action: {
@@ -985,6 +1020,39 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
             data: { screen: 'wallet', balanceKz: balance },
             status: 'pending',
           },
+        };
+      }
+
+      case 'get_ride_history': {
+        const limit = Math.min(Math.max(Number(args.limit) || 5, 1), 10);
+        let linhas = context.recentRides;
+        if ((!linhas || linhas.length === 0) && context.userId) {
+          try {
+            const { data } = await supabase
+              .from('rides')
+              .select('id,status,origin_address,dest_address,price_kz,created_at')
+              .eq('passenger_id', context.userId)
+              .order('created_at', { ascending: false })
+              .limit(limit);
+            linhas = (data ?? []).map((r: any) => ({
+              id: r.id, status: r.status, origin: r.origin_address, destination: r.dest_address,
+              priceKz: r.price_kz, createdAt: r.created_at,
+            }));
+          } catch { linhas = []; }
+        }
+        const rows = (linhas ?? []).slice(0, limit);
+        if (rows.length === 0) {
+          return { text: 'Ainda não encontrei viagens no teu histórico, mano.', speakText: 'Ainda não tens viagens no histórico.' };
+        }
+        const txt = rows.map((r) => {
+          const data = r.createdAt ? new Date(r.createdAt).toLocaleDateString('pt-AO') : '';
+          const preco = r.priceKz != null ? ` — ${Number(r.priceKz).toLocaleString('pt-AO')} Kz` : '';
+          return `${data}: ${r.origin ?? '—'} → ${r.destination ?? '—'} (${r.status ?? '—'})${preco}`;
+        }).join('\n');
+        const last = rows[0];
+        return {
+          text: `As tuas últimas viagens:\n\n${txt}`,
+          speakText: `A tua última viagem foi de ${last?.origin ?? 'origem'} para ${last?.destination ?? 'destino'}.`,
         };
       }
 
