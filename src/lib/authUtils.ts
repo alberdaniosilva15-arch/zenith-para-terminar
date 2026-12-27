@@ -15,16 +15,16 @@ export function sanitizeRedirectTarget(candidate: string | null | undefined): st
 }
 
 export function hasRecoveryType(search: string, hash: string): boolean {
+  // Só é recuperação de password quando a URL traz explicitamente
+  // `type=recovery`. O login Google/OAuth devolve `#access_token=...` no hash
+  // (mesmo formato de um link de recuperação) — antes isso era tratado como
+  // recovery e mandava o utilizador para o ecrã "Nova palavra-passe" logo
+  // após o Google, impedindo-o de entrar.
   const searchParams = new URLSearchParams(search);
-  if (searchParams.get('type') === 'recovery' || searchParams.get('type') === 'signup') return true;
+  if (searchParams.get('type') === 'recovery') return true;
 
   const normalizedHash = hash.startsWith('#') ? hash.slice(1) : hash;
   if (!normalizedHash) return false;
-
   const hashParams = new URLSearchParams(normalizedHash);
-  return (
-    hashParams.get('type') === 'recovery' || 
-    hashParams.get('type') === 'signup' ||
-    hashParams.has('access_token')
-  );
+  return hashParams.get('type') === 'recovery';
 }
