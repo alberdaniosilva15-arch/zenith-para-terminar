@@ -18,6 +18,7 @@
 // =============================================================================
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
+import NotificationBell from './NotificationBell';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -610,6 +611,7 @@ const PassengerHome: React.FC<PassengerHomeProps> = ({
             <h1 className="zr-title zr-title--sm">Luanda pronta para sair</h1>
           </div>
           <div className="zr-inline">
+            <NotificationBell />
             <span className="zr-chip zr-chip--gold">
               <span className="material-symbols-outlined" style={{fontSize:'16px'}}>stars</span> 5.0 Exclusive
             </span>

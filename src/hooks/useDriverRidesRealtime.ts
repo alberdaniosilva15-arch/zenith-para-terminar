@@ -17,6 +17,7 @@ import { supabase } from '../lib/supabase';
 import { rideService } from '../services/rideService';
 import { latLngToCell, gridDisk } from 'h3-js';
 import { RideStatus } from '../types';
+import { showRideNotification, vibrate } from '../services/localNotifications';
 import type { DbRide, LatLng } from '../types';
 
 // Payload de notificação persistido em driver_notifications
@@ -142,6 +143,14 @@ export function useDriverRidesRealtime({
       if (!prev || prev.id !== candidate.id) {
         setIsAuctionRide(false);
         playRideChime();
+        const price = Number(candidate.price_kz ?? 0);
+        showRideNotification(
+          `driver:ride:${candidate.id}`,
+          'Nova corrida',
+          `${candidate.origin_address ?? 'Recolha'} → ${candidate.dest_address ?? 'Destino'}${price > 0 ? ` · ${Math.round(price).toLocaleString('pt-AO')} Kz` : ''}`,
+          { url: '/' },
+        );
+        vibrate([160, 80, 160]);
         return candidate;
       }
       return prev;

@@ -16,6 +16,7 @@
 // =============================================================================
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import NotificationBell from './NotificationBell';
 import { useNavigate } from 'react-router-dom';
 import RideTalk from './RideTalk';
 import AvailableRidesList from './AvailableRidesList';
@@ -598,13 +599,16 @@ const DriverHome: React.FC<DriverHomeProps> = ({
             </div>
             <div className="flex items-center justify-between mt-2 pt-1 border-t border-white/5 text-[10.5px]">
               <span className="text-neutral-400">Progresso do turno de hoje</span>
-              <button
-                type="button"
-                onClick={() => navigate('/wallet')}
-                className="text-[#ffffff] hover:underline font-bold flex items-center gap-1 cursor-pointer"
-              >
-                Ver Carteira e Extrato →
-              </button>
+              <div className="flex items-center gap-2">
+                <NotificationBell />
+                <button
+                  type="button"
+                  onClick={() => navigate('/wallet')}
+                  className="text-[#ffffff] hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  Ver Carteira e Extrato →
+                </button>
+              </div>
             </div>
             <button
               type="button"

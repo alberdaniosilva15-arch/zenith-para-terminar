@@ -15,6 +15,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useAppStore } from '../store/useAppStore';
 import type { RideState, DbRide, AppError, LatLng, AuctionDriver, AuctionState, PostRideState } from '../types';
 import { RideStatus } from '../types';
+import { showRideNotification, vibrate } from '../services/localNotifications';
 
 interface UseRideReturn {
   ride:     RideState;
@@ -63,6 +64,7 @@ export function useRide(): UseRideReturn {
   const autoSharedRideRef = useRef<string | null>(null);
   const lastDeviationAlertRef = useRef<number>(0);
   const lastVersionRef = useRef<number>(-1);
+  const lastNotifKeyRef = useRef<string>('');
   // Ref para guardar distância e duração da corrida activa (para PostRideReview)
   const rideDetailsRef = useRef<{ distanceKm: number | null; durationMin: number | null }>({
     distanceKm:  null,
@@ -314,6 +316,8 @@ export function useRide(): UseRideReturn {
         rawStatus = RideStatus.ACCEPTED;
       }
 
+      const pickupAtValue = (updated as unknown as { pickup_at?: string | null }).pickup_at ?? undefined;
+
       setRide({
         status:          rawStatus,
         rideId:          updated.id,
@@ -326,8 +330,36 @@ export function useRide(): UseRideReturn {
         priceKz:         updated.price_kz,
         driverId:        updated.driver_id ?? undefined,
         driverConfirmed: resolveDriverConfirmed(updated),
+        pickupAt:        pickupAtValue,
         ...(resolvedDriverName ? { driverName: resolvedDriverName } : {}),
       });
+
+      // Aviso local no telemóvel (aceite, chegada, viagem, conclusão/cancelamento)
+      if (updated.passenger_id === dbUser?.id) {
+        const driverLabel = resolvedDriverName ?? 'O teu motorista';
+        const notifKey = `${updated.id}:${rawStatus}${pickupAtValue ? ':chegou' : ''}`;
+        if (notifKey !== lastNotifKeyRef.current) {
+          lastNotifKeyRef.current = notifKey;
+          if (rawStatus === RideStatus.ACCEPTED && !pickupAtValue) {
+            showRideNotification(notifKey, 'Motorista a caminho', `${driverLabel} aceitou a tua corrida.`);
+            vibrate([120, 60, 120]);
+          } else if (rawStatus === RideStatus.PICKING_UP || pickupAtValue) {
+            if (!pickupAtValue) {
+              showRideNotification(notifKey, 'Motorista a caminho', `${driverLabel} está em rota para a recolha.`);
+            } else {
+              showRideNotification(`${updated.id}:chegou`, 'Motorista chegou', `${driverLabel} está no ponto de recolha — prepara-te.`);
+              vibrate([200, 80, 200]);
+            }
+          } else if (rawStatus === RideStatus.IN_PROGRESS) {
+            showRideNotification(notifKey, 'Viagem em curso', `A caminho de ${updated.dest_address ?? 'destino'}.`);
+          } else if (rawStatus === RideStatus.COMPLETED) {
+            showRideNotification(notifKey, 'Viagem concluída', 'A tua viagem terminou. Boa chegada!');
+            vibrate(150);
+          } else if (rawStatus === RideStatus.CANCELLED) {
+            showRideNotification(notifKey, 'Viagem cancelada', 'A corrida foi cancelada.');
+          }
+        }
+      }
 
       // Subscrever localização do motorista quando ele for atribuído
       if (updated.driver_id && !driverLocUnsub.current) {
@@ -366,7 +398,7 @@ export function useRide(): UseRideReturn {
         (coords) => setRide({ carLocation: coords })
       );
     }
-  }, [clearRideDetails, setRide, resetRide]);
+  }, [clearRideDetails, setRide, resetRide, dbUser?.id]);
 
   // ── startAuction ─────────────────────────────────────────────────────────
   const startAuction = useCallback(async (pickupCoords: LatLng) => {
