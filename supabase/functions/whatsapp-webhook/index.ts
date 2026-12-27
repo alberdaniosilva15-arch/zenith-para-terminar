@@ -1703,6 +1703,12 @@ async function carregarH3(): Promise<LibH3 | false> {
   try {
     // v3.7.2 é a última sem WebAssembly — importante num runtime que não lê
     // ficheiros do disco.
+    // h3-js 3.7.2 (build Emscripten) assume `document` em runtime browser-like.
+    // No Deno Edge `window` existe mas `document` não — daí o ReferenceError.
+    try {
+      const g = globalThis as unknown as { document?: { currentScript: null } };
+      if (typeof g.document === 'undefined') g.document = { currentScript: null };
+    } catch { /* ignore */ }
     const mod: any = await import(
       'https://cdn.jsdelivr.net/npm/h3-js@3.7.2/dist/h3-js.es.js'
     );
@@ -2845,6 +2851,55 @@ async function tratarMotorista(
 
 // ─── Servidor ────────────────────────────────────────────────────────────────
 
+/** Relay mensagem do passageiro no WhatsApp → chat da corrida no app (ride_messages). */
+async function relayWhatsAppParaCorrida(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  telefone: string,
+  texto: string,
+  msgId: string | null,
+): Promise<boolean> {
+  if (!texto.trim()) return false;
+  try {
+    const norm = normalizarTelefone(telefone);
+    if (!norm) return false;
+    const last9 = norm.slice(-9);
+    const { data: perfis } = await supabaseAdmin
+      .from('profiles')
+      .select('user_id, phone')
+      .not('phone', 'is', null)
+      .ilike('phone', `%${last9}%`)
+      .limit(5);
+    const perfil = (perfis ?? []).find((p: { phone?: string | null }) => {
+      const pn = normalizarTelefone(String(p.phone ?? ''));
+      return pn === norm || pn.endsWith(last9);
+    });
+    if (!perfil) return false;
+    const { data: ride } = await supabaseAdmin
+      .from('rides')
+      .select('id, passenger_id, status')
+      .eq('passenger_id', perfil.user_id)
+      .in('status', ['accepted', 'picking_up', 'in_progress'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!ride) return false;
+    const { error } = await supabaseAdmin.from('ride_messages').insert({
+      ride_id: ride.id,
+      sender_id: ride.passenger_id,
+      text: texto.trim().slice(0, 1000),
+      client_id: 'wa-' + (msgId ?? crypto.randomUUID()),
+    });
+    if (error && error.code !== '23505') {
+      console.warn('[whatsapp-webhook] relay ride_messages falhou:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('[whatsapp-webhook] relayWhatsAppParaCorrida erro:', err);
+    return false;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const resolvedCorsHeaders = resolveCorsHeaders(req, CORS_OPTIONS);
   if (req.headers.get('Origin') && !resolvedCorsHeaders) {
@@ -2897,6 +2952,7 @@ Deno.serve(async (req: Request) => {
     : false;
 
   let jwtUtilizadorValido = false;
+  let utilizadorJwtId: string | null = null;
   if (!assinaturaMetaValida) {
     const cabecalhoAuth = req.headers.get('Authorization') ?? '';
     if (cabecalhoAuth.startsWith('Bearer ')) {
@@ -2904,6 +2960,7 @@ Deno.serve(async (req: Request) => {
         cabecalhoAuth.slice('Bearer '.length),
       );
       jwtUtilizadorValido = !error && !!data?.user;
+      utilizadorJwtId = data?.user?.id ?? null;
     }
   }
 
@@ -2988,6 +3045,61 @@ Deno.serve(async (req: Request) => {
         }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // B0. Relay de mensagem do motorista (chat da app) → WhatsApp do passageiro
+    // ─────────────────────────────────────────────────────────────────────────
+    if (action === 'ride_message') {
+      if (!utilizadorJwtId) {
+        return new Response(JSON.stringify({ success: false, reason: 'jwt_obrigatorio' }), {
+          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const rideId = String(body.ride_id ?? '');
+      const text = String(body.text ?? '').trim().slice(0, 900);
+      if (!rideId || !text) {
+        return new Response(JSON.stringify({ success: false, reason: 'dados_em_falta' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const { data: ride } = await supabaseAdmin
+        .from('rides')
+        .select('id, driver_id, passenger_id, status')
+        .eq('id', rideId)
+        .maybeSingle();
+      if (!ride) {
+        return new Response(JSON.stringify({ success: false, reason: 'corrida_nao_encontrada' }), {
+          status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (ride.driver_id !== utilizadorJwtId) {
+        return new Response(JSON.stringify({ success: false, reason: 'nao_e_motorista_desta_corrida' }), {
+          status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const { data: perfilPassageiro } = await supabaseAdmin
+        .from('profiles')
+        .select('phone')
+        .eq('user_id', ride.passenger_id)
+        .maybeSingle();
+      const telefoneDestino = String(perfilPassageiro?.phone ?? '').trim();
+      if (!telefoneDestino) {
+        return new Response(JSON.stringify({ success: false, reason: 'passageiro_sem_telefone' }), {
+          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const msg = `🚗 *Motorista Zenith:* ${text}`;
+      const enviado = await sendWhatsAppMessage(telefoneDestino, msg);
+      if (enviado) {
+        console.log(`[whatsapp-webhook] Mensagem do motorista entregue via WhatsApp (ride ${rideId}).`);
+      }
+      return new Response(JSON.stringify({
+        success: enviado,
+        reason: enviado ? undefined : 'whatsapp_nao_entregue_janela_ou_credencial',
+      }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -3202,6 +3314,12 @@ Deno.serve(async (req: Request) => {
               'Recebi a tua mensagem, mas ainda não sei ler esse tipo de conteúdo. ' +
                 'Escreve *corrida* ou manda a tua localização em 📎 → *Localização*.',
             );
+            continue;
+          }
+
+          // Se o passageiro tem corrida activa, a mensagem entra no chat da
+          // corrida (o motorista vê na app) e o bot não interfere.
+          if (texto && await relayWhatsAppParaCorrida(supabaseAdmin, telefone, texto, msg.msgId)) {
             continue;
           }
 

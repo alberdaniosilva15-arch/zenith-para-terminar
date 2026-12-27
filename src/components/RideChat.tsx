@@ -10,7 +10,7 @@
 // =============================================================================
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, edgeFunctionUrl, SUPABASE_PUBLISHABLE_KEY } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import KazeCreditsBadge from './KazeCreditsBadge';
 
@@ -291,6 +291,27 @@ export default function RideChat({
           });
         } catch (bErr) {
           console.warn('[RideChat] Broadcast notification warning:', bErr);
+        }
+
+        // 3. Relay para WhatsApp do passageiro (motorista → cliente).
+        //    Fire-and-forget: o chat não espera pelo WhatsApp.
+        if (session?.access_token) {
+          void fetch(edgeFunctionUrl('whatsapp-webhook'), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
+              apikey: SUPABASE_PUBLISHABLE_KEY,
+            },
+            body: JSON.stringify({ action: 'ride_message', ride_id: rideId, text: value, client_id: clientId }),
+          })
+            .then((r) => r.json().catch(() => null))
+            .then((res) => {
+              if (res && res.success === false && res.reason && !['nao_e_motorista_desta_corrida', 'jwt_obrigatorio'].includes(res.reason)) {
+                console.warn('[RideChat] WhatsApp relay:', res.reason);
+              }
+            })
+            .catch(() => { /* relay best-effort */ });
         }
       }
     } catch (e: any) {
