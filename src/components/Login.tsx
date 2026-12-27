@@ -80,6 +80,14 @@ const Login: React.FC = () => {
   };
 
   useEffect(() => {
+    // Se ficou no ecrã "reset" sem URL de recuperação válida (ex.: após OAuth),
+    // voltar ao login normal em vez de prender o utilizador.
+    if (screen === 'reset' && !hasRecoveryType(window.location.search, window.location.hash)) {
+      setScreen('signin');
+    }
+  }, [screen]);
+
+  useEffect(() => {
     const syncRecoveryState = () => {
       if (hasRecoveryType(window.location.search, window.location.hash)) {
         setError(null);
@@ -91,6 +99,10 @@ const Login: React.FC = () => {
     };
 
     const searchParams = new URLSearchParams(window.location.search);
+    const oauthErr = searchParams.get('error') || searchParams.get('error_code');
+    if (oauthErr) {
+      setError('O login com Google falhou ou expirou. Tenta novamente.');
+    }
     if (searchParams.get('cleared') === '1') {
       setError(null);
       setSuccess('Sessao anterior terminada neste dispositivo. Ja podes entrar noutra conta.');
@@ -103,6 +115,20 @@ const Login: React.FC = () => {
         return;
       }
     }
+
+    // Limpar code/error da URL para evitar repetir o exchange (invalid_grant)
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      for (const k of ['code', 'error', 'error_code', 'error_description']) {
+        if (url.searchParams.has(k)) { url.searchParams.delete(k); changed = true; }
+      }
+      if (!/type=recovery/.test(url.search) && /access_token=|refresh_token=/.test(url.hash)) {
+        url.hash = '';
+        changed = true;
+      }
+      if (changed) window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+    } catch { /* ignore */ }
 
     syncRecoveryState();
     window.addEventListener('hashchange', syncRecoveryState);
@@ -123,7 +149,10 @@ const Login: React.FC = () => {
     persistRoleIntent(authRole);
     setLoading(true);
     clearFeedback();
-    const err = await signIn(email, password);
+    const err = await Promise.race([
+      signIn(email, password),
+      new Promise<{ code: string; message: string }>((resolve) => setTimeout(() => resolve({ code: 'timeout', message: 'O servidor demorou a responder. Verifica a ligação e tenta novamente.' }), 12000)),
+    ]);
     setLoading(false);
 
     if (err) {
@@ -500,7 +529,7 @@ const Login: React.FC = () => {
                       {GOOGLE_ICON}
                       <span>Continuar com Google</span>
                     </button>
-                    <button onClick={() => switchScreen('reset')} className="zr-button zr-button--ghost zr-button--block">
+                    <button onClick={() => switchScreen('forgot')} className="zr-button zr-button--ghost zr-button--block">
                       Redefinir password
                     </button>
                   </div>

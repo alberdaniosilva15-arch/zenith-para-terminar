@@ -11,6 +11,9 @@ export function sanitizeRedirectTarget(candidate: string | null | undefined): st
   if (!candidate.startsWith('/')) return null;
   if (candidate.startsWith('//')) return null;
   if (candidate.startsWith('/login')) return null;
+  // Nunca guardar/redireccionar para URLs de erro OAuth/pkce (ex.: `/?error=...`)
+  if (/(?:[?&](?:error|error_code|error_description|code|access_token)=)/i.test(candidate)) return null;
+  if (/bad_oauth_state|invalid_grant|invalid_request/i.test(candidate)) return null;
   return candidate;
 }
 
