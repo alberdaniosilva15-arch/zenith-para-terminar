@@ -92,9 +92,9 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Nova solicitação de corrida"
-      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] bg-black/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
     >
-      <div className="w-full max-w-lg liquid-glass-card border-2 border-[#e2e2e2]/90 p-5 sm:p-6 rounded-[32px] shadow-[0_25px_80px_rgba(0,0,0,0.95)] animate-in slide-in-from-bottom-8 duration-300 relative overflow-hidden">
+      <div className="w-full max-w-lg my-auto max-h-[calc(100dvh-24px)] overflow-y-auto liquid-glass-card border-2 border-[#e2e2e2]/90 p-4 sm:p-6 rounded-[28px] shadow-[0_25px_80px_rgba(0,0,0,0.95)] animate-in slide-in-from-bottom-8 duration-300 relative">
         
         {/* Barra de Progresso do Cronómetro (90s) */}
         <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden mb-4">
@@ -194,7 +194,7 @@ const AvailableRidesList: React.FC<AvailableRidesListProps> = ({
         </div>
 
         {/* Botões de Ação Táteis */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sticky bottom-0 -mx-1 px-1 pt-3 pb-1 bg-gradient-to-t from-black/95 via-black/80 to-transparent">
           <button
             type="button"
             onClick={isAuctionRide ? onDeclineAuction : onIgnoreSearching}

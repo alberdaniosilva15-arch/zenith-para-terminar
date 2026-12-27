@@ -1857,8 +1857,10 @@ async function notificarMotoristas(
   distanciaKm: number,
   lat: number,
   lng: number,
+  passengerId?: string | null,
 ): Promise<{ enviados: number; candidatos: number }> {
-  const motoristas = await encontrarMotoristas(supabaseAdmin, lat, lng);
+  const todosMotoristas = await encontrarMotoristas(supabaseAdmin, lat, lng);
+  const motoristas = passengerId ? todosMotoristas.filter((m) => m.driver_id !== passengerId) : todosMotoristas;
   const codigo = rideId.slice(0, 8).toUpperCase();
 
   let enviados = 0;
@@ -2691,6 +2693,7 @@ async function tratarPassageiro(
       ),
       Number(sessao!.origin_lat),
       Number(sessao!.origin_lng),
+      rideId ? (await supabaseAdmin.from('rides').select('passenger_id').eq('id', rideId).maybeSingle()).data?.passenger_id ?? null : null,
     );
 
     if (resultado.enviados === 0) {
@@ -3018,6 +3021,7 @@ Deno.serve(async (req: Request) => {
         Number(ride.distance_km ?? 0),
         Number(ride.origin_lat),
         Number(ride.origin_lng),
+        ride.passenger_id ?? null,
       );
 
       if (resultado.enviados === 0) {

@@ -3,7 +3,7 @@
 // Cartão de corrida activa do motorista com layout ergonómico e comunicação integrada
 // =============================================================================
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import RideChat from './RideChat';
 import type { RideState, LatLng } from '../types';
 import { RideStatus } from '../types';
@@ -29,6 +29,7 @@ const distMeters = (a: LatLng, b: LatLng): number => {
 
 const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onAdvanceStatus, driverCoords }) => {
   const showToast = useAppStore((s) => s.showToast);
+  const [cancelling, setCancelling] = useState(false);
   
   if (!ride.rideId) return null;
 
@@ -111,6 +112,21 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
         <span>{currentAction.label}</span>
       </button>
 
+      {/* Cancelar corrida — botão grande, um toque */}
+      <button
+        type="button"
+        disabled={cancelling}
+        onClick={async () => {
+          if (cancelling) return;
+          setCancelling(true);
+          try { await onAdvanceStatus(RideStatus.CANCELLED); } finally { setCancelling(false); }
+        }}
+        className="w-full py-3.5 rounded-2xl border border-red-400/40 bg-red-500/10 text-red-200 font-black text-xs uppercase tracking-wider active:scale-[0.98] transition disabled:opacity-50 flex items-center justify-center gap-2"
+      >
+        <span className="material-symbols-outlined text-lg">cancel</span>
+        <span>{cancelling ? 'A cancelar…' : 'Cancelar corrida'}</span>
+      </button>
+
       {/* 4. Módulo de Comunicação: VoIP + Chat + Partilha */}
       <div className="space-y-2.5 pt-1 border-t border-white/10">
         <p className="text-[9px] font-black uppercase tracking-wider text-white/40 mb-1">
@@ -159,15 +175,6 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
         </div>
       </div>
 
-      {/* 5. Cancelar Corrida */}
-      <div className="pt-2 text-center">
-        <button
-          onClick={() => onAdvanceStatus(RideStatus.CANCELLED)}
-          className="text-error/70 hover:text-error text-xs font-bold transition-all py-1 px-3 rounded-lg hover:bg-error/10 inline-block"
-        >
-          Cancelar corrida
-        </button>
-      </div>
     </div>
   );
 };

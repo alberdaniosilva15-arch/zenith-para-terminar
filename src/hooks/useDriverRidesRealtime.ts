@@ -136,6 +136,8 @@ export function useDriverRidesRealtime({
 
   // Apresenta a corrida apenas se for diferente da que já está no ecrã.
   const presentIncomingRide = useCallback((candidate: DbRide) => {
+    // Nunca mostrar ao próprio utilizador a corrida em que ele é o passageiro
+    if (candidate.passenger_id && candidate.passenger_id === driverId) return;
     setIncomingRide(prev => {
       if (!prev || prev.id !== candidate.id) {
         setIsAuctionRide(false);
@@ -144,7 +146,7 @@ export function useDriverRidesRealtime({
       }
       return prev;
     });
-  }, []);
+  }, [driverId]);
 
   // ── Ler notificações pendentes (BD) ao reconectar ─────────────────────────
   const loadPendingNotifications = useCallback(async () => {
@@ -299,7 +301,7 @@ export function useDriverRidesRealtime({
     // Subscrição 1: corridas em "searching" (fallback manual)
     const rides = await rideService.getAvailableRides();
     if (rides.length > 0) {
-      const firstRide = rides.find(r => !ignoredRidesRef.current.has(r.id));
+      const firstRide = rides.find(r => !ignoredRidesRef.current.has(r.id) && r.passenger_id !== driverId);
       if (firstRide) {
         presentIncomingRide(firstRide);
       }
@@ -323,6 +325,7 @@ export function useDriverRidesRealtime({
 
     // Subscrição 2: passageiro escolheu-me directamente (leilão)
     unsubRef2.current = rideService.subscribeToDriverAssignments(driverId, (r) => {
+      if (r.passenger_id && r.passenger_id === driverId) return;
       if (r.status === RideStatus.ACCEPTED && !r.driver_confirmed) {
         setIncomingRide(prev => {
           if (!prev) { setIsAuctionRide(true); return r; }

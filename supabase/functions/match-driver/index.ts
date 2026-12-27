@@ -198,6 +198,12 @@ Deno.serve(async (req: Request) => {
       }));
     }
 
+    // O passageiro nunca pode receber a própria corrida como motorista
+    drivers = drivers.filter(d => d.driver_id !== ride.passenger_id);
+    if (drivers.length === 0) {
+      return jsonOk({ matched: false, message: 'Nenhum motorista disponível na tua zona. Tenta em breve.', drivers: [] });
+    }
+
     // ── Ordenar por score ───────────────────────────────────────────────────
     drivers.sort((a, b) => a._score - b._score);
 

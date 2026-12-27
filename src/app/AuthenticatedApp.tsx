@@ -265,7 +265,7 @@ export default function AuthenticatedApp() {
               ) : (
                 <FleetEmPreparacao />
               )
-            ) : (
+            ) : effectiveRole === UserRole.DRIVER ? (
               <DriverHome
                 ride={ride}
                 onAcceptRide={acceptRide}
@@ -273,6 +273,20 @@ export default function AuthenticatedApp() {
                 onDeclineRide={declineRide}
                 onAdvanceStatus={advanceStatus}
                 driverId={dbUser?.id ?? ''}
+              />
+            ) : (
+              <PassengerHome
+                ride={ride}
+                auction={auction}
+                userId={dbUser?.id ?? ''}
+                onStartAuction={startAuction}
+                onSelectDriver={selectDriver}
+                onCancelAuction={cancelAuction}
+                onRequestRide={requestRide}
+                onCancelRide={cancelRide}
+                dataSaver={dataSaver}
+                emergencyPhone={profile?.emergency_contact_phone ?? undefined}
+                isVisible={activeTab === 'home'}
               />
             )}
           </Suspense>
