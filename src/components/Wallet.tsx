@@ -12,7 +12,6 @@ import type { DbWallet, DbTransaction } from '../types';
 import { UserRole } from '../types';
 import ZenithPayPartners from './ZenithPayPartners';
 import DriverRecharge from './driver/DriverRecharge';
-import { SkeletonList } from './SkeletonCard';
 
 const ZENITHPAY_ENABLED = false;
 import { useAppStore } from '../store/useAppStore';
@@ -139,13 +138,10 @@ const Wallet: React.FC<WalletProps> = ({ userId }) => {
     const from = pageNum * PAGE_SIZE;
 
     try {
-      const [walletRes, txRes, driverWalletRes] = await Promise.all([
+      const [walletRes, txRes] = await Promise.all([
         pageNum === 0 ? supabase.from('wallets').select('*').eq('user_id', userId).single() : Promise.resolve({ data: null, error: null }),
         supabase.from('transactions').select('*').eq('user_id', userId)
           .order('created_at', { ascending: false }).range(from, from + PAGE_SIZE - 1),
-        isDriver && pageNum === 0
-          ? Promise.resolve(supabase.rpc('get_driver_wallet_status')).catch(() => ({ data: null }))
-          : Promise.resolve({ data: null }),
       ]);
 
       if (walletRes.data) setWallet(walletRes.data as DbWallet);
@@ -154,13 +150,20 @@ const Wallet: React.FC<WalletProps> = ({ userId }) => {
         setHasMore(txRes.data.length === PAGE_SIZE);
       }
 
-      const dwData = driverWalletRes?.data;
-      if (dwData?.has_wallet) {
-        setDriverWallet({
-          cash_balance: dwData.cash_balance ?? 0,
-          operational_credit: dwData.operational_credit ?? 0,
-          status: dwData.status ?? 'active',
-        });
+      // Carregar crédito operacional do motorista
+      if (isDriver && pageNum === 0) {
+        try {
+          const { data: dwData } = await supabase.rpc('get_driver_wallet_status');
+          if (dwData?.has_wallet) {
+            setDriverWallet({
+              cash_balance: dwData.cash_balance ?? 0,
+              operational_credit: dwData.operational_credit ?? 0,
+              status: dwData.status ?? 'active',
+            });
+          }
+        } catch (e) {
+          console.warn('[Wallet] driver wallet load:', e);
+        }
       }
     } catch (err) {
       console.error('[Wallet.loadData] Erro ao carregar dados:', err);
@@ -246,7 +249,11 @@ const Wallet: React.FC<WalletProps> = ({ userId }) => {
     }
   };
 
-  if (loading) return <SkeletonList count={4} />;
+  if (loading) return (
+    <div className="zr-app" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+      <div className="zr-loading-dots"><span></span><span></span><span></span></div>
+    </div>
+  );
 
   const balance = wallet?.balance ?? 0;
 
@@ -467,7 +474,7 @@ const Wallet: React.FC<WalletProps> = ({ userId }) => {
               <div style={{ padding: '20px' }}>
                 <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '16px', width: '200px', height: '200px', margin: '0 auto 24px auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {zenithPayQrDataUrl ? (
-                    <img src={zenithPayQrDataUrl} alt="ZenithPay QR" style={{ width: '100%', height: '100%', objectFit: 'contain' }} loading="lazy" decoding="async" />
+                    <img src={zenithPayQrDataUrl} alt="ZenithPay QR" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                   ) : (
                     <div className="zr-loading-dots"><span style={{ backgroundColor: '#000' }}></span><span style={{ backgroundColor: '#000' }}></span><span style={{ backgroundColor: '#000' }}></span></div>
                   )}

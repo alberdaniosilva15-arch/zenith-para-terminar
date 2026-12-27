@@ -20,6 +20,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Zenith Ride" />
+
+    <link
+      rel="preload"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block"
+      as="style"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block"
+      rel="stylesheet"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       /* Hide Material Symbol icon names until the font loads */
       .material-symbols-outlined {
@@ -51,23 +64,15 @@
     <link rel="stylesheet" href="/zenith-shell.css" />
 
     <script>
-      /* Anti-flash do tema: lê a preferência guardada antes da primeira pintura. */
+      /* Tema único: black + liquid glass. Forçar dark antes da primeira pintura. */
       (function () {
-        try {
-          var t = localStorage.getItem('zr-theme');
-          if (t !== 'light' && t !== 'dark') t = 'dark';
-          var h = document.documentElement;
-          h.setAttribute('data-theme', t);
-          h.style.colorScheme = t;
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
+        var h = document.documentElement;
+        h.setAttribute('data-theme', 'dark');
+        h.style.colorScheme = 'dark';
+        try { localStorage.removeItem('zr-theme'); } catch (e) {}
       })();
     </script>
 
-    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/playfair-display-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin />
     <title>Zenith Ride</title>
 
     <!-- Segurança

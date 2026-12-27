@@ -172,7 +172,7 @@ const Profile: React.FC<ProfileProps> = ({ dbUser, profile, onSignOut }) => {
         <div className="zr-inline" style={{ gap: '20px' }}>
           <div style={{ position: 'relative' }}>
             {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt="Avatar" className="zr-avatar zr-avatar--lg" style={{ objectFit: 'cover' }} loading="lazy" decoding="async" />
+              <img src={profile.avatar_url} alt="Avatar" className="zr-avatar zr-avatar--lg" style={{ objectFit: 'cover' }} />
             ) : (
               <div className="zr-avatar zr-avatar--lg">
                 {profile.name?.[0]?.toUpperCase() || '?'}

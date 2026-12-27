@@ -97,7 +97,7 @@ const DevQRCode: React.FC = () => {
                   <p className="text-xs font-black uppercase tracking-widest">A gerar QR...</p>
                 </div>
               ) : qrCodeDataUrl ? (
-                <img src={qrCodeDataUrl} alt="QR code do servidor de desenvolvimento" className="w-72 h-72 object-contain" loading="lazy" decoding="async" />
+                <img src={qrCodeDataUrl} alt="QR code do servidor de desenvolvimento" className="w-72 h-72 object-contain" />
               ) : (
                 <div className="text-center text-[#0A0A0A]/65 text-sm font-bold">
                   O QR não pôde ser gerado, mas o link abaixo continua disponível para partilha.

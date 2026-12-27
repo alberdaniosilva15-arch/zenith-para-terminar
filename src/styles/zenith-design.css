@@ -1446,11 +1446,7 @@
 .zr-shell--login {
   --login-gold: #e6c364;
   --login-gold-soft: #efd9a8;
-  background-color: #000;
-  background-image: image-set(url('/zenith-login-bg.avif') type('image/avif'), url('/zenith-login-bg.webp') type('image/webp'), url('/zenith-login-bg.jpg') type('image/jpeg'));
-  background-position: center top;
-  background-size: cover;
-  background-repeat: no-repeat;
+  background: #000 url('/zenith-login-bg.jpg') center top / cover no-repeat;
   border-left: 0;
   border-right: 0;
 }

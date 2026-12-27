@@ -342,16 +342,14 @@ const Login: React.FC = () => {
           <section className="login-hero">
             <div className="login-emblem">
               <video
+                src="/zenith-emblem-loop.mp4"
                 autoPlay
                 loop
                 muted
                 playsInline
                 preload="metadata"
-                poster="/zenith-emblem-poster.webp"
                 aria-label="Emblema Zenith Ride"
-              >
-                <source src="/zenith-emblem-loop.mp4" type="video/mp4" />
-              </video>
+              />
             </div>
 
             <div className="login-kicker">

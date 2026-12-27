@@ -7,14 +7,14 @@
 // =============================================================================
 
 import React, { Suspense } from 'react';
+import { ReferralModal } from '../ReferralModal';
+import PrivateDriverModal from './PrivateDriverModal';
+import CharterModal from './CharterModal';
+import CargoModal from './CargoModal';
 import type { PremiumServiceType } from './PassengerQuickAccess';
 import type { LatLng } from '../../types';
 
 const ScheduleRide = React.lazy(() => import('./ScheduleRide'));
-const ReferralModal = React.lazy(() => import('../ReferralModal').then(m => ({ default: m.ReferralModal })));
-const PrivateDriverModal = React.lazy(() => import('./PrivateDriverModal'));
-const CharterModal = React.lazy(() => import('./CharterModal'));
-const CargoModal = React.lazy(() => import('./CargoModal'));
 
 interface PassengerModalsProps {
   userId: string;
@@ -74,12 +74,10 @@ const PassengerModals: React.FC<PassengerModalsProps> = ({
 
       {/* Modal Traz o Mano */}
       {showReferral && (
-        <Suspense fallback={null}>
-          <ReferralModal
-            userId={userId}
-            onClose={onCloseReferral}
-          />
-        </Suspense>
+        <ReferralModal
+          userId={userId}
+          onClose={onCloseReferral}
+        />
       )}
 
       {openPremiumService === 'private_driver' && (
