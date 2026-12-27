@@ -9,6 +9,7 @@
 // ══════════════════════════════════════════════════════
 
 import { getRoute as getMapboxRoute } from '../lib/mapbox-directions';
+import { googleRoute } from '../lib/googleMaps';
 
 export interface RouteLatLng {
   lat: number;
@@ -49,6 +50,22 @@ export const routeService = {
     }
 
     try {
+      // 1. Google Routes — principal
+      const g = await googleRoute(origin, dest);
+      if (g && g.distanceKm > 0) {
+        const routeRes: RouteResult = {
+          distanceKm: g.distanceKm,
+          durationMin: g.durationMin,
+          durationMinNoTraffic: Math.max(1, Math.round(g.durationMin * 0.8)),
+          polyline: g.polyline || '',
+          trafficFactor: 1.2,
+        };
+        lastCallKey = callKey;
+        lastCallResult = routeRes;
+        return routeRes;
+      }
+
+      // 2. Mapbox Directions — auxiliar
       const result = await getMapboxRoute(origin.lng, origin.lat, dest.lng, dest.lat);
       if (!result) {
         // Fallback haversine se a API falhar ou não retornar rota

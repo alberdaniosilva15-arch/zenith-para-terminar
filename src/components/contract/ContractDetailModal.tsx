@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAppStore } from '../../store/useAppStore';
 import { buildContractPDF, saveFile, shareFile } from '../../services/pdfService';
+import { googleRoute, googleStaticMap } from '../../lib/googleMaps';
 import { Directory } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
 import type { Contract, ContractTrip } from './ContractUi';
@@ -40,6 +41,9 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({ contract, dri
   const [topping, setTopping] = useState(false);
   const [guardian, setGuardian] = useState<{ passenger_name?: string; contact_name?: string; contact_phone?: string } | null>(null);
   const [busyPdf, setBusyPdf] = useState(false);
+  const [routeInfo, setRouteInfo] = useState<{ polyline: string; distanceKm: number; durationMin: number } | null>(null);
+  const [routeMap, setRouteMap] = useState<string | null>(null);
+  const [loadingMap, setLoadingMap] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -57,7 +61,27 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({ contract, dri
         const row = Array.isArray(g) ? g[0] : g;
         setGuardian(row ?? null);
       }
-    })().catch(() => { if (mounted) setLoadingTrips(false); });
+
+      // Mapa realista: rota real recolha -> destino (Google) + imagem estática
+      if (mounted) {
+        try {
+          const origin = { lat: contract.origin_lat ?? contract.dest_lat, lng: contract.origin_lng ?? contract.dest_lng };
+          const dest = { lat: contract.dest_lat, lng: contract.dest_lng };
+          let route = contract.route_polyline
+            ? { polyline: contract.route_polyline, distanceKm: Number(contract.route_distance_km ?? 0), durationMin: Number(contract.route_duration_min ?? 0) }
+            : null;
+          if (!route?.polyline) {
+            const r = await googleRoute(origin, dest);
+            if (r?.polyline) route = { polyline: r.polyline, distanceKm: r.distanceKm, durationMin: r.durationMin };
+          }
+          if (mounted && route) setRouteInfo(route);
+          const mapImg = await googleStaticMap(origin, dest, route?.polyline ?? null, 640, 340);
+          if (mounted) { setRouteMap(mapImg); setLoadingMap(false); }
+        } catch {
+          if (mounted) setLoadingMap(false);
+        }
+      }
+    })().catch(() => { if (mounted) { setLoadingTrips(false); setLoadingMap(false); } });
     return () => { mounted = false; };
   }, [contract.id]);
 
@@ -87,6 +111,9 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({ contract, dri
     try {
       const base64 = await buildContractPDF({
         ...(contract as any),
+        route_polyline: routeInfo?.polyline ?? contract.route_polyline ?? null,
+        route_distance_km: routeInfo?.distanceKm ?? contract.route_distance_km ?? null,
+        route_duration_min: routeInfo?.durationMin ?? contract.route_duration_min ?? null,
         trips: trips.map((t) => ({
           date: t.created_at,
           origin: t.origin_address,
@@ -196,6 +223,27 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({ contract, dri
             </div>
             {contract.notes && <div><p className="zr-meta">Notas</p><p style={{ margin: 0 }}>{contract.notes}</p></div>}
           </div>
+
+          {/* Mapa real da rota */}
+          {(contract.dest_lat && contract.dest_lng) && (
+            <div>
+              <div className="zr-inline zr-inline--between" style={{ marginBottom: '8px' }}>
+                <p className="zr-label" style={{ margin: 0 }}>Mapa da rota</p>
+                {routeInfo && routeInfo.distanceKm > 0 && (
+                  <span className="zr-meta">{routeInfo.distanceKm.toFixed(1)} km · ~{Math.round(routeInfo.durationMin)} min</span>
+                )}
+              </div>
+              <div style={{ borderRadius: '18px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(10,10,12,0.6)', minHeight: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {loadingMap ? (
+                  <div className="zr-loading-dots"><span></span><span></span><span></span></div>
+                ) : routeMap ? (
+                  <img src={routeMap} alt="Mapa da rota do contrato" style={{ width: '100%', display: 'block' }} loading="lazy" decoding="async" />
+                ) : (
+                  <p className="zr-meta" style={{ padding: '18px' }}>Mapa indisponível agora.</p>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Viagens / breakdown */}
           <div>

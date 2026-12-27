@@ -103,6 +103,8 @@ type KazeVoiceEngine = 'gemini' | 'native';
  * Rótulos humanos das ferramentas que o Kaze pode executar durante uma
  * conversa por voz — usados no HUD "Kaze a executar: …".
  */
+const KAZE_REFUSAL_RE = /(não|nao)\s+(tenho|tem)\s+acesso\s+a\s+(aplicativos|apps?|serviços?)\s+de\s+(transporte|mobilidade)|não\s+posso\s+(pedir|chamar|solicitar)\s+(táxi|taxi|corrida)|sou\s+apenas\s+um\s+(modelo|assistente)|não\s+consigo\s+aceder\s+a\s+aplicativos/i;
+
 const KAZE_LIVE_TOOL_LABELS: Record<string, string> = {
   request_ride:        'pedido de corrida',
   schedule_ride:       'agendamento de viagem',
@@ -633,7 +635,31 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           setTimeout(() => reject(new Error('KAZE_TIMEOUT')), 6500)
         );
 
-        const agentResult = await Promise.race([agentPromise, agentTimeoutPromise]);
+        let agentResult = await Promise.race([agentPromise, agentTimeoutPromise]);
+
+        // Guard: se o modelo responder como chatbot externo ("não tenho acesso
+        // a aplicativos de transporte"), repetir com o contexto da app à frente.
+        if (agentResult && typeof agentResult.text === 'string' && KAZE_REFUSAL_RE.test(agentResult.text)) {
+          try {
+            const retry = await kazeAppAgent.processUserMessage(
+              '[SISTEMA: estás DENTRO da app Zenith Ride; podes pedir corridas com request_ride. Nunca digas que não tens acesso a aplicativos de transporte.] ' + userText,
+              {
+                userId, userName: userName || undefined, userRole: role,
+                userLocation: effectiveCoords, userAddress: effectiveAddress || undefined,
+                userDistrict: effectiveDistrict,
+                hasActiveRide: rideStatus !== RideStatus.IDLE,
+                ride: rideStatus !== RideStatus.IDLE ? { status: activeRide?.status || rideStatus, origin: activeRide?.origin, destination: activeRide?.destination, priceKz: activeRide?.priceKz, driverName: activeRide?.driverName } : null,
+                recentRides: recentRidesRef.current,
+                currentScreen: typeof window !== 'undefined' ? window.location.pathname : '/',
+                pendingAction,
+              },
+            );
+            if (retry && (!retry.text || !KAZE_REFUSAL_RE.test(retry.text))) agentResult = retry;
+            else if (KAZE_REFUSAL_RE.test(retry?.text || '')) {
+              agentResult = { text: 'Sim, posso pedir um táxi por ti — estás dentro da app Zenith Ride. Diz-me o destino (ex.: "pede um táxi para o Belas Shopping") e eu trato da corrida.', speakText: 'Sim, posso pedir um táxi por ti. Diz-me o destino.' };
+            }
+          } catch { /* mantém resposta original */ }
+        }
 
         // Se o utilizador confirmou por texto/voz
         if (agentResult.action && agentResult.action.status === 'confirmed') {
@@ -1188,6 +1214,12 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
             if (!clean) return;
             liveKazeTextRef.current = clean;
             setLiveKazeText(clean);
+            if (KAZE_REFUSAL_RE.test(clean) && !greetingEchoRef.current) {
+              // Corrige em voz: lembra o modelo de que está dentro da app e pode pedir corridas.
+              try {
+                kazeLiveRef.current?.sendText('[SISTEMA] Estás dentro da app Zenith Ride e podes pedir corridas com request_ride. Responde em português: sim, posso pedir o táxi por ti. Pergunta o destino e chama request_ride.');
+              } catch { /* ignorar */ }
+            }
           },
 
           onSpeakingChange: (speaking) => setKazeSpeaking(speaking),

@@ -16,7 +16,7 @@ import React, {
   useRef,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { supabase, SUPABASE_PUBLISHABLE_KEY } from '../lib/supabase';
 import type { DbUser, DbProfile, AppError } from '../types';
 import { UserRole } from '../types';
 import { useAppStore } from '../store/useAppStore';
@@ -165,10 +165,10 @@ function timeoutAfter<T>(promise: Promise<T>, timeoutMs: number, label: string):
 
 async function fetchPublicRow<T>(path: string, accessToken: string): Promise<T | null> {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  const supabaseAnonKey = SUPABASE_PUBLISHABLE_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('VITE_SUPABASE_URL ou VITE_SUPABASE_ANON_KEY em falta para fallback REST.');
+    throw new Error('VITE_SUPABASE_URL em falta para fallback REST.');
   }
 
   // Sem tecto de tempo, uma ligação pendurada deixava o arranque preso minutos.

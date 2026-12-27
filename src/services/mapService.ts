@@ -11,7 +11,7 @@ import type { LatLng, LocationResult } from '../types';
 import { haversineKm as _haversineKm, haversineMeters as _haversineMeters } from '../lib/geo';
 import { searchAngolaLocationsLazy } from './angolaLocationsService';
 import { POPULAR_LOCATIONS } from '../data/popularLocations';
-import { googlePlaces, googleGeocode, googleReverseGeocode } from '../lib/googleMaps';
+import { googlePlaces, googleGeocode, googleReverseGeocode, googleRoute } from '../lib/googleMaps';
 
 // ⚠️ Leitura ESTÁTICA, sem `import.meta.env?.`. O optional chaining derrota a
 // substituição estática do Vite e obriga a inlinar o objecto `import.meta.env`
@@ -365,6 +365,17 @@ export const mapService = {
       console.warn('[mapService.geocodeAddress] busca local falhou:', err);
     }
 
+    // 2. Google Geocoding — fonte PRINCIPAL (Mapbox fica auxiliar)
+    try {
+      const g = await googleGeocode(address);
+      if (g?.coords) {
+        geocodeCache.set(cacheKey, g.coords);
+        return g.coords;
+      }
+    } catch (err) {
+      console.warn('[mapService.geocodeAddress] Google falhou:', err);
+    }
+
     // 2. Mapbox Search Box como fallback
     if (MAPBOX_TOKEN) {
       try {
@@ -380,17 +391,6 @@ export const mapService = {
       } catch (err) {
         console.warn('[mapService.geocodeAddress] Search Box fallback falhou:', err);
       }
-    }
-
-    // 2b. Google Geocoding (cobertura muito superior em Luanda: ruas e bairros)
-    try {
-      const g = await googleGeocode(address);
-      if (g?.coords) {
-        geocodeCache.set(cacheKey, g.coords);
-        return g.coords;
-      }
-    } catch (err) {
-      console.warn('[mapService.geocodeAddress] Google falhou:', err);
     }
 
     // 3. Photon como ÚLTIMA rede — e é aqui que se salvam os bairros.
@@ -413,19 +413,19 @@ export const mapService = {
 
   // ── reverseGeocode ──────────────────────────────────────────────────────────
   async reverseGeocode(coords: LatLng): Promise<string> {
-    // 1. Tentar Mapbox Reverse Geocoding (mais preciso, token sempre presente)
+    // 1. Google Reverse Geocoding — fonte PRINCIPAL
+    try {
+      const gName = await googleReverseGeocode(coords);
+      if (gName) return gName;
+    } catch { /* segue para Mapbox/fallback local */ }
+
+    // 2. Mapbox Reverse Geocoding — auxiliar
     if (MAPBOX_TOKEN) {
       const name = await mapboxReverseGeocode(coords);
       if (name) return name;
     }
 
-    // 1b. Google Reverse Geocoding
-    try {
-      const gName = await googleReverseGeocode(coords);
-      if (gName) return gName;
-    } catch { /* segue para fallback local */ }
-
-    // 2. Fallback: bairro mais próximo da lista estática
+    // 3. Fallback: bairro mais próximo da lista estática
     return nearestNeighbourhood(coords);
   },
 
@@ -473,6 +473,15 @@ export const mapService = {
     durationMin: number;
     geometry: GeoJSON.LineString | null;
   }> {
+    // 1. Google Routes — fonte PRINCIPAL
+    try {
+      const g = await googleRoute(origin, dest);
+      if (g && g.distanceKm > 0) {
+        return { distanceKm: g.distanceKm, durationMin: g.durationMin, geometry: null };
+      }
+    } catch { /* cai para Mapbox */ }
+
+    // 2. Mapbox Directions — auxiliar
     if (!MAPBOX_TOKEN) {
       // Sem token → fallback Haversine
       const d = haversineKm(origin, dest);

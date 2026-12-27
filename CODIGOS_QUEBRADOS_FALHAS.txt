@@ -110,7 +110,7 @@ SEVERIDADE: ALTA — chaves servem no bundle JS do cliente
 --- CÓDIGO ATUAL (QUEBRADO) ---
 
   # Linha 15 — Google Gemini API Key (SERVER-SIDE SECRET)
-  VITE_GEMINI_API_KEY=AIzaSyCHAVE_GEMINI_AQUI
+  VITE_GEMINI_API_KEY=[REDACTED_GOOGLE_KEY]
 
   # Linha 17 — ElevenLabs API Key (SERVER-SIDE SECRET)
   VITE_ELEVENLABS_API_KEY=sk_CHAVE_ELEVENLABS_AQUI
@@ -211,7 +211,7 @@ SEVERIDADE: ALTA — service role key e WhatsApp token expostos no código fonte
 --- CÓDIGO ATUAL (QUEBRADO) ---
 
   const SUPABASE_URL = 'https://mhahnhnsaquqgqvnnwld.supabase.co';
-  const SERVICE_ROLE_KEY = 'sb_secret_CHAVE_SERVICE_ROLE_AQUI';
+  const SERVICE_ROLE_KEY = '[REDACTED_SECRET_KEY]';
   const WA_TOKEN = 'EAAetCHAVE_WHATSAPP_AQUI';
   const WA_PHONE_ID = 'CHAVE_WA_PHONE_ID_AQUI';
 

@@ -3,6 +3,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import type { FleetBillingEvent } from '../types';
+import { googleRoute, googleStaticMap } from '../lib/googleMaps';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string;
 
@@ -41,6 +42,9 @@ export interface ContractData {
   dest_lat?: number;
   dest_lng?: number;
   dest_address?: string;
+  route_polyline?: string | null;
+  route_distance_km?: number | null;
+  route_duration_min?: number | null;
   time_start: string;
   time_end: string;
   km_accumulated: number;
@@ -436,43 +440,83 @@ export async function buildContractPDF(c: ContractData): Promise<string> {
     y += 20;
   }
 
-  // Adicionar Mapa do Trajecto
-  if (c.dest_lat && c.dest_lng && MAPBOX_TOKEN) {
+  // Mapa realista: rota real Google (recolha → destino) desenhada na imagem.
+  if (c.dest_lat && c.dest_lng) {
+    const dest = { lat: c.dest_lat, lng: c.dest_lng };
+    const origin = {
+      lat: c.origin_lat ?? c.dest_lat,
+      lng: c.origin_lng ?? c.dest_lng,
+    };
+    let mapAdded = false;
     try {
-      // Origem real do contrato; se não existir, não se inventa — o mapa
-      // mostra só o pin de destino. Antes estava fixo em Luanda centro.
-      const originLat = c.origin_lat ?? null;
-      const originLng = c.origin_lng ?? null;
-      const pins: string[] = [];
-      if (originLat != null && originLng != null) {
-        pins.push(`pin-l-a+1D9E75(${originLng},${originLat})`);
+      let polyline = c.route_polyline ?? '';
+      let distKm = c.route_distance_km ?? null;
+      let durMin = c.route_duration_min ?? null;
+      if (!polyline) {
+        const route = await googleRoute(origin, dest);
+        if (route?.polyline) {
+          polyline = route.polyline;
+          distKm = route.distanceKm;
+          durMin = route.durationMin;
+        }
       }
-      pins.push(`pin-l-b+E24B4A(${c.dest_lng},${c.dest_lat})`);
-      const mapUrl = [
-        'https://api.mapbox.com/styles/v1/mapbox/dark-v11/static',
-        pins.join(','),
-        'auto/580x220@2x',
-        `?padding=50&access_token=${MAPBOX_TOKEN}`,
-      ].join('/');
-
-      const res = await fetch(mapUrl);
-      if (res.ok) {
-        const blob = await res.blob();
-        const base64Map = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsDataURL(blob);
-        });
-        
+      const mapData = await googleStaticMap(origin, dest, polyline, 640, 340);
+      if (mapData) {
+        if (y > 225) { doc.addPage(); y = 20; }
         doc.setFontSize(8); doc.setFont('helvetica', 'bold');
         doc.setTextColor(100, 100, 100);
-        doc.text('TRAJECTO CONTRATADO', M, y);
+        doc.text('MAPA DA ROTA REAL (RECOLHA \u2192 DESTINO)', M, y);
+        if (distKm != null) {
+          doc.setFont('helvetica', 'normal');
+          doc.text(`${Number(distKm).toFixed(1)} km${durMin != null ? ' \u00B7 ~' + Math.round(Number(durMin)) + ' min' : ''}`, W - M, y, { align: 'right' });
+        }
         y += 4;
-        doc.addImage(base64Map, 'PNG', M, y, W - M * 2, 44);
-        y += 49;
+        const imgH = 46;
+        doc.addImage(mapData, 'PNG', M, y, W - M * 2, imgH);
+        doc.setDrawColor(200, 200, 200);
+        doc.roundedRect(M, y, W - M * 2, imgH, 2, 2, 'S');
+        y += imgH + 5;
+        mapAdded = true;
       }
     } catch (e) {
-      console.warn('[pdfService] Erro ao adicionar mapa no PDF do contrato:', e);
+      console.warn('[pdfService] Mapa Google do contrato falhou:', e);
+    }
+
+    // Fallback: Mapbox estático (auxiliar) se o Google falhar.
+    if (!mapAdded && MAPBOX_TOKEN) {
+      try {
+        const originLat = c.origin_lat ?? null;
+        const originLng = c.origin_lng ?? null;
+        const pins: string[] = [];
+        if (originLat != null && originLng != null) {
+          pins.push(`pin-l-a+1D9E75(${originLng},${originLat})`);
+        }
+        pins.push(`pin-l-b+E24B4A(${c.dest_lng},${c.dest_lat})`);
+        const mapUrl = [
+          'https://api.mapbox.com/styles/v1/mapbox/dark-v11/static',
+          pins.join(','),
+          'auto/580x220@2x',
+          `?padding=50&access_token=${MAPBOX_TOKEN}`,
+        ].join('/');
+        const res = await fetch(mapUrl);
+        if (res.ok) {
+          const blob = await res.blob();
+          const base64Map = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.readAsDataURL(blob);
+          });
+          if (y > 225) { doc.addPage(); y = 20; }
+          doc.setFontSize(8); doc.setFont('helvetica', 'bold');
+          doc.setTextColor(100, 100, 100);
+          doc.text('TRAJECTO CONTRATADO', M, y);
+          y += 4;
+          doc.addImage(base64Map, 'PNG', M, y, W - M * 2, 44);
+          y += 49;
+        }
+      } catch (e) {
+        console.warn('[pdfService] Erro ao adicionar mapa Mapbox no PDF:', e);
+      }
     }
   }
 

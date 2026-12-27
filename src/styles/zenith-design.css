@@ -607,27 +607,10 @@
     linear-gradient(160deg, #0a0a0a, #141414 65%, #0f0f0f);
 }
 
-.zr-map::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.18;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(241, 241, 241, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(241, 241, 241, 0.12) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
+.zr-map::before,
 .zr-map::after {
-  content: "";
-  position: absolute;
-  inset: 10% 6%;
-  pointer-events: none;
-  background:
-    linear-gradient(105deg, transparent 0 20%, rgba(241, 241, 241, 0.2) 20% 22%, transparent 22% 100%),
-    linear-gradient(150deg, transparent 0 48%, rgba(241, 241, 241, 0.18) 48% 50%, transparent 50% 100%),
-    linear-gradient(35deg, transparent 0 74%, rgba(241, 241, 241, 0.15) 74% 76%, transparent 76% 100%);
+  content: none;
+  display: none;
 }
 
 .map3d-container {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAppStore } from '../../store/useAppStore';
 import { mapService } from '../../services/mapService';
+import { googleRoute } from '../../lib/googleMaps';
 import { Toggle } from './ContractUi';
 import type { Contract, ContractPause } from './ContractUi';
 
@@ -78,6 +79,20 @@ const EditContractModal: React.FC<EditContractModalProps> = ({ contract, drivers
         if (coords) { originLat = coords.lat; originLng = coords.lng; }
       }
 
+      let routePolyline = contract.route_polyline ?? null;
+      let routeDistanceKm = contract.route_distance_km ?? null;
+      let routeDurationMin = contract.route_duration_min ?? null;
+      if (destLat != null && destLng != null && originLat != null && originLng != null) {
+        try {
+          const route = await googleRoute({ lat: originLat, lng: originLng }, { lat: destLat, lng: destLng });
+          if (route) {
+            routePolyline = route.polyline || null;
+            routeDistanceKm = route.distanceKm;
+            routeDurationMin = route.durationMin;
+          }
+        } catch { /* mantém rota anterior */ }
+      }
+
       const { data, error: dbErr } = await supabase
         .from('contracts')
         .update({
@@ -100,6 +115,9 @@ const EditContractModal: React.FC<EditContractModalProps> = ({ contract, drivers
           price_per_trip_kz: price.trim() ? Number(price) : null,
           notes: notes.trim() || null,
           pauses: cleanPauses,
+          route_polyline: routePolyline,
+          route_distance_km: routeDistanceKm,
+          route_duration_min: routeDurationMin,
         })
         .eq('id', contract.id)
         .select()

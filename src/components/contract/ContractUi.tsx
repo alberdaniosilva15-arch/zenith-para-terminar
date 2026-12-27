@@ -64,6 +64,9 @@ export interface Contract {
   vehicle_id?: string | null;
   price_per_trip_kz?: number | null;
   notes?: string | null;
+  route_polyline?: string | null;
+  route_distance_km?: number | null;
+  route_duration_min?: number | null;
   updated_at?: string | null;
 }
 

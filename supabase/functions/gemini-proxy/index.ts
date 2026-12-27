@@ -124,6 +124,8 @@ const RATE_LIMITS: Record<string, number> = {
   // Transcrição de voz: um pedido por fala do utilizador.
   kaze_transcribe:      40,
   google_places:        180,
+  google_route:         120,
+  google_static_map:    90,
   google_geocode:       180,
   google_reverse:       180,
   _default:             30,
@@ -226,6 +228,8 @@ const KAZE_SYSTEM_PROMPT = `Tu és o KAZE, o assistente integrado da Zenith Ride
 - NÃO és um chatbot externo nem estás no WhatsApp ou num site: quando falas de "a app", "aqui" ou "o ecrã", é a Zenith Ride.
 - Não vês o telemóvel nem o mapa; só sabes o que está no CONTEXTO REAL e o que as ferramentas devolvem. Não inventes posições, valores, motoristas, ETAs nem distâncias. Se não tiveres o dado, diz que não tens essa informação confirmada.
 - Conheces os ecrãs da app: Início, Social, Preços, Histórico, Carteira, Contratos, Perfil e Administração. Para navegar, indica ao utilizador ou (quando o caminho o permite) usa a ferramenta de navegação.
+- CAPACIDADES REAIS: podes pedir táxis/corridas, agendar viagens, criar contratos, consultar histórico e saldo, cancelar corrida e navegar na app.
+- Se te perguntarem se podes pedir um táxi ou se tens acesso à app: responde SEMPRE que SIM e explica que o utilizador pode pedir no ecrã principal ou dizer o destino. NUNCA digas que não tens acesso a aplicativos de transporte nem que és só um modelo.
 
 ═══ IDENTIDADE ═══
 - Quem és: KAZE, a Inteligência Artificial de mobilidade da Zenith Ride.
@@ -514,6 +518,146 @@ Deno.serve(async (req: Request) => {
     const { action: _a, ...payload } = body;
 
     switch (action) {
+
+      // ----------------------------------------------------------------
+      // Google Routes + Static Map (mapa realista com rota desenhada).
+      // ----------------------------------------------------------------
+      case 'google_route': {
+        const gKey = await getGoogleMapsKey();
+        if (!gKey) return err('Rotas Google indisponíveis: chave não configurada.', 503);
+        const { origin, destination } = payload as { origin?: { lat: number; lng: number }; destination?: { lat: number; lng: number } };
+        if (!origin || !destination || typeof origin.lat !== 'number' || typeof destination.lat !== 'number') {
+          return err('Origem/destino inválidos.', 400);
+        }
+        const cacheKey = `zr:groute:${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}:${destination.lat.toFixed(5)},${destination.lng.toFixed(5)}`;
+        const hit = await cacheGet<unknown>(cacheKey);
+        if (hit) return ok(hit);
+
+        let route: { polyline: string; distanceKm: number; durationMin: number; source: string } | null = null;
+        try {
+          const rRes = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': gKey,
+              'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline',
+            },
+            body: JSON.stringify({
+              origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
+              destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
+              travelMode: 'DRIVE',
+              languageCode: 'pt',
+              units: 'METRIC',
+            }),
+            signal: AbortSignal.timeout(7000),
+          });
+          if (rRes.ok) {
+            const rData = await rRes.json();
+            const r0 = rData?.routes?.[0];
+            if (r0) {
+              const secs = parseFloat(String(r0.duration ?? '0').replace('s', '')) || 0;
+              route = {
+                polyline: r0.polyline?.encodedPolyline ?? '',
+                distanceKm: Math.round((r0.distanceMeters ?? 0) / 100) / 10,
+                durationMin: Math.max(1, Math.ceil(secs / 60)),
+                source: 'google_routes',
+              };
+            }
+          }
+        } catch (e) {
+          console.warn('[gemini-proxy] google_route Routes falhou:', String(e).slice(0, 120));
+        }
+        if (!route) {
+          try {
+            const dRes = await fetch(
+              `https://maps.googleapis.com/maps/api/directions/json?origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}&mode=driving&language=pt&key=${gKey}`,
+              { signal: AbortSignal.timeout(7000) },
+            );
+            if (dRes.ok) {
+              const dData = await dRes.json();
+              const r0 = dData?.routes?.[0];
+              if (r0) {
+                const leg = r0.legs?.[0];
+                route = {
+                  polyline: r0.overview_polyline?.points ?? '',
+                  distanceKm: Math.round((leg?.distance?.value ?? 0) / 100) / 10,
+                  durationMin: Math.max(1, Math.ceil((leg?.duration?.value ?? 0) / 60)),
+                  source: 'google_directions',
+                };
+              }
+            }
+          } catch (e) {
+            console.warn('[gemini-proxy] google_route Directions falhou:', String(e).slice(0, 120));
+          }
+        }
+        const out = { route };
+        if (route) await cacheSet(cacheKey, out, 3600);
+        return ok(out);
+      }
+
+      case 'google_static_map': {
+        const gKey = await getGoogleMapsKey();
+        if (!gKey) return err('Mapa Google indisponível: chave não configurada.', 503);
+        const { origin, destination, polyline, width, height } = payload as {
+          origin?: { lat: number; lng: number };
+          destination?: { lat: number; lng: number };
+          polyline?: string;
+          width?: number;
+          height?: number;
+        };
+        if (!origin || !destination || typeof origin.lat !== 'number' || typeof destination.lat !== 'number' || typeof destination.lng !== 'number') {
+          return err('Coordenadas inválidas para o mapa.', 400);
+        }
+        const w = Math.min(Math.max(Math.round(Number(width) || 640), 240), 640);
+        const h = Math.min(Math.max(Math.round(Number(height) || 340), 180), 480);
+        const params = new URLSearchParams();
+        params.set('size', `${w}x${h}`);
+        params.set('scale', '2');
+        params.set('maptype', 'roadmap');
+        params.set('language', 'pt');
+        params.set('region', 'ao');
+        params.set('key', gKey);
+        // Estilo escuro (preto + vidro) coerente com a app
+        for (const style of [
+          'feature:all|element:geometry|color:0x0b0b0d',
+          'feature:all|element:labels.text.fill|color:0xb4b4bb',
+          'feature:all|element:labels.text.stroke|color:0x050506',
+          'feature:road|element:geometry|color:0x2a2a30',
+          'feature:road|element:geometry.stroke|color:0x101014',
+          'feature:water|element:geometry|color:0x0a1a26',
+          'feature:poi|element:geometry|color:0x141418',
+          'feature:administrative|element:geometry.stroke|color:0x3a3a42',
+        ]) params.append('style', style);
+        params.append('markers', `color:0x22c55e|label:A|${origin.lat},${origin.lng}`);
+        params.append('markers', `color:0xef4444|label:B|${destination.lat},${destination.lng}`);
+        if (polyline && polyline.length > 0 && polyline.length < 6000) {
+          params.append('path', `color:0xffffff|weight:5|enc:${polyline}`);
+        } else {
+          params.append('path', `color:0xffffff|weight:4|${origin.lat},${origin.lng}|${destination.lat},${destination.lng}`);
+        }
+        try {
+          const mRes = await fetch(`https://maps.googleapis.com/maps/api/staticmap?${params.toString()}`, {
+            signal: AbortSignal.timeout(8000),
+          });
+          if (!mRes.ok) {
+            const detail = await mRes.text().catch(() => '');
+            console.warn('[gemini-proxy] google_static_map erro:', mRes.status, detail.slice(0, 160));
+            return ok({ imageBase64: null });
+          }
+          const ct = mRes.headers.get('content-type') || 'image/png';
+          const buf = new Uint8Array(await mRes.arrayBuffer());
+          let binary = '';
+          const chunk = 0x8000;
+          for (let i = 0; i < buf.length; i += chunk) {
+            binary += String.fromCharCode(...buf.subarray(i, i + chunk));
+          }
+          const b64 = btoa(binary);
+          return ok({ imageBase64: `data:${ct};base64,${b64}` });
+        } catch (e) {
+          console.warn('[gemini-proxy] google_static_map falhou:', String(e).slice(0, 120));
+          return ok({ imageBase64: null });
+        }
+      }
 
       // ----------------------------------------------------------------
       // Google Maps (Places New + Geocoding) — complementa o Mapbox, nunca o substitui.

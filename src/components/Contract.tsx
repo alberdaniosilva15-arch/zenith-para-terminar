@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppStore } from '../store/useAppStore';
 import { mapService } from '../services/mapService';
+import { googleRoute } from '../lib/googleMaps';
 import { UserRole } from '../types';
 import SkeletonCard from './SkeletonCard';
 import ContractCard from './contract/ContractCard';
@@ -283,6 +284,21 @@ const Contract: React.FC = () => {
         origin_lng = originCoords?.lng ?? 13.230;
       }
 
+      let routePolyline: string | null = null;
+      let routeDistanceKm: number | null = null;
+      let routeDurationMin: number | null = null;
+      try {
+        const route = await googleRoute(
+          { lat: origin_lat, lng: origin_lng },
+          { lat: dest_lat, lng: dest_lng },
+        );
+        if (route) {
+          routePolyline = route.polyline || null;
+          routeDistanceKm = route.distanceKm;
+          routeDurationMin = route.durationMin;
+        }
+      } catch { /* rota calculada depois no detalhe/PDF */ }
+
       const insertPayload = {
         user_id: dbUser.id,
         contract_type: activeContractType,
@@ -308,6 +324,9 @@ const Contract: React.FC = () => {
         driver_id: form.driver_id || null,
         notes: form.notes || null,
         pauses: form.pauses ?? [],
+        route_polyline: routePolyline,
+        route_distance_km: routeDistanceKm,
+        route_duration_min: routeDurationMin,
         active: true,
         km_accumulated: 0,
         bonus_kz: 0,

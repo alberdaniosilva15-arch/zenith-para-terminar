@@ -6,7 +6,12 @@
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl  = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnon = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Chave pública do cliente (publishable). Nunca usar service_role nem JWT legado
+// de longa duração no bundle; pode ser sobrescrita por VITE_SUPABASE_PUBLISHABLE_KEY.
+export const SUPABASE_PUBLISHABLE_KEY: string =
+  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
+  'sb_publishable_QqwrTKa6WP5MQGHXxuPbCw_bWcN7cEk';
+const supabaseAnon = SUPABASE_PUBLISHABLE_KEY;
 
 // -----------------------------------------------------------------------------
 // Tecto de tempo por pedido (27/09/2026)

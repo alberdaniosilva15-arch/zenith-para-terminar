@@ -22,7 +22,7 @@ function timeoutAfter<T>(promise: Promise<T>, timeoutMs: number, label: string):
 
 async function fetchRidePredictionsViaRest(userId: string): Promise<RidePrediction[]> {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) || '';
   let accessToken: string | undefined;
   const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
   if (!refreshError && refreshData?.session?.access_token) {
