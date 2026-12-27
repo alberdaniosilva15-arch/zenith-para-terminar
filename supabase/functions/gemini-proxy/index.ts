@@ -112,6 +112,7 @@ const TTS_MAX_CHARS = 700;
 // Rate limits por acção (requests por hora)
 const RATE_LIMITS: Record<string, number> = {
   kaze_chat:            20,
+  kaze_agent:           80,
   search_locations:     40,
   explore_luanda:       15,
   kaze_insight:         30,
@@ -519,6 +520,68 @@ Deno.serve(async (req: Request) => {
     const { action: _a, ...payload } = body;
 
     switch (action) {
+
+      // ----------------------------------------------------------------
+      case 'kaze_agent': {
+        // Agente de texto com tool-calling via servidor (Groq/Gemini), para o
+        // frontend não depender de chaves de IA no browser.
+        const { message, kazeContext } = payload as { message?: string; kazeContext?: unknown };
+        const text = String(message ?? '').trim();
+        if (!text) return err('Mensagem em falta.', 400);
+        const sys = `${KAZE_SYSTEM_PROMPT}${buildKazeContextBlock(kazeContext)}
+
+Responde SEMPRE em JSON válido (sem markdown) com:
+{
+  "thought": "pensamento curto",
+  "text": "resposta curta em português de Angola",
+  "action": null ou { "name": "request_ride" | "schedule_ride" | "create_contract" | "get_ride_history" | "check_balance" | "get_current_ride" | "navigate_app" | "cancel_current_ride", "args": { ... } }
+}
+Não incluas acções em texto; se for uma acção no app usa sempre o campo action.
+Se o utilizador confirmar uma acção pendente, responde com action null e diz que está confirmado.`;
+        let parsed: Record<string, unknown> | null = null;
+        if (GROQ_API_KEY) {
+          try {
+            const gRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model: GROQ_DEFAULT_MODEL,
+                temperature: 0.5,
+                response_format: { type: 'json_object' },
+                messages: [
+                  { role: 'system', content: sys },
+                  { role: 'user', content: text },
+                ],
+              }),
+              signal: AbortSignal.timeout(12000),
+            });
+            if (gRes.ok) {
+              const gd = await gRes.json();
+              const content = (gd?.choices?.[0]?.message?.content ?? gd?.choices?.[0]?.message?.reasoning ?? '').trim();
+              if (content) {
+                try { parsed = JSON.parse(content); } catch {
+                  const m = content.match(/\{[\s\S]*\}/);
+                  if (m) parsed = JSON.parse(m[0]);
+                }
+              }
+            }
+          } catch (e) { console.warn('[gemini-proxy] kaze_agent Groq falhou:', String(e).slice(0, 100)); }
+        }
+        if (!parsed) {
+          try {
+            const gClient = new GoogleGenerativeAI(GEMINI_API_KEY);
+            const model = gClient.getGenerativeModel({ model: 'gemini-2.5-flash', systemInstruction: sys });
+            const res = await model.generateContent(text);
+            const content = res.response.text();
+            try { parsed = JSON.parse(content); } catch {
+              const m = content.match(/\{[\s\S]*\}/);
+              if (m) parsed = JSON.parse(m[0]);
+            }
+          } catch (e) { console.warn('[gemini-proxy] kaze_agent Gemini falhou:', String(e).slice(0, 100)); }
+        }
+        if (!parsed) return ok({ result: null });
+        return ok({ result: { thought: parsed.thought ?? '', text: parsed.text ?? '', action: parsed.action ?? null } });
+      }
 
       case 'google_maps_config': {
         const gKey = await getGoogleMapsKey();

@@ -25,7 +25,7 @@ import {
   getAvailableMicrophones,
   AudioInputDevice,
 } from '../lib/kazeAudioRecorder';
-import { startKazeLiveSession, KazeLiveSession, KazeAudioStats } from '../lib/kazeLiveClient';
+import { startKazeLiveSession, KazeLiveSession, KazeAudioStats, primeKazeAudio, disposePrimedKazeAudio } from '../lib/kazeLiveClient';
 
 /**
  * AVATAR 3D REMOVIDO DA DEMO (27/09/2026) — decisão do Dánio.
@@ -1061,6 +1061,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
 
   /** Encerra a sessão Live (ou a clássica) e limpa o estado do modo de voz. */
   const stopVoiceSession = useCallback(() => {
+    disposePrimedKazeAudio();
     // Subir a geração ANTES de fechar: se houver um arranque a meio (o
     // utilizador fechou o painel enquanto ligava), ele vai resolver depois
     // desta linha, ver que a geração mudou e fechar-se a si próprio. Sem isto,
@@ -1111,6 +1112,9 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       return;
     }
     arranqueLiveRef.current = true;
+    // Criar AudioContexts e pedir microfone AQUI, sincronamente no toque,
+    // antes de qualquer await (GPS/token/WebSocket) — obrigatório no iOS.
+    primeKazeAudio();
     setLiveConnecting(true);
     const minhaGeracao = ++arranqueGeracaoRef.current;
 
@@ -1443,6 +1447,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       try { session.sendText(opener); } catch { /* sessão pode já ter caído */ }
     } catch (err) {
       console.warn('[KazeMascot] Gemini Live indisponível:', err);
+      disposePrimedKazeAudio();
       kazeLiveRef.current = null;
       setLiveEngine(null);
       setIsLive(false);

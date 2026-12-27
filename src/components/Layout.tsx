@@ -62,7 +62,7 @@ const Layout: React.FC<LayoutProps> = ({
   const tabs: TabType[] = isFleetOwner
     ? ['home', 'profile']
     : isDriver
-      ? ['home', 'social', 'rides', 'wallet', 'profile']
+      ? ['home', 'social', 'contrato', 'rides', 'wallet', 'profile']
       : ['home', 'social', 'precos', 'rides', 'wallet', 'profile'];
 
   return (

@@ -5,7 +5,7 @@
 
 import React, { Suspense } from 'react';
 import RideChat from './RideChat';
-import type { RideState } from '../types';
+import type { RideState, LatLng } from '../types';
 import { RideStatus } from '../types';
 import { useAppStore } from '../store/useAppStore';
 import ErrorBoundary from './ErrorBoundary';
@@ -16,19 +16,32 @@ interface DriverActiveCardProps {
   ride: RideState;
   driverId: string;
   onAdvanceStatus: (status: RideStatus) => Promise<void>;
+  driverCoords?: LatLng | null;
 }
 
-const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onAdvanceStatus }) => {
+const distMeters = (a: LatLng, b: LatLng): number => {
+  const R = 6371000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+};
+
+const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onAdvanceStatus, driverCoords }) => {
   const showToast = useAppStore((s) => s.showToast);
   
   if (!ride.rideId) return null;
 
   const nextActionMap: Record<string, { label: string; icon: string; next: RideStatus; statusBadge: string }> = {
-    [RideStatus.ACCEPTED]:    { label: 'A CAMINHO DO CLIENTE', icon: 'navigation',      next: RideStatus.PICKING_UP, statusBadge: 'Em Rota de Recolha' },
-    [RideStatus.PICKING_UP]:  { label: 'CHEGUEI AO LOCAL',     icon: 'pin_drop',        next: RideStatus.IN_PROGRESS, statusBadge: 'No Ponto de Encontro' },
-    [RideStatus.IN_PROGRESS]: { label: 'CONCLUIR CORRIDA',     icon: 'flag_circle',     next: RideStatus.COMPLETED, statusBadge: 'Corrida em Curso' },
+    [RideStatus.ACCEPTED]:    { label: 'A CAMINHO DO CLIENTE', icon: 'navigation',      next: RideStatus.PICKING_UP, statusBadge: 'Aceite · vai para a recolha' },
+    [RideStatus.PICKING_UP]:  { label: 'INICIAR CORRIDA',      icon: 'play_circle',     next: RideStatus.IN_PROGRESS, statusBadge: 'No ponto de recolha' },
+    [RideStatus.IN_PROGRESS]: { label: 'CONCLUIR CORRIDA',     icon: 'flag_circle',     next: RideStatus.COMPLETED, statusBadge: 'Corrida em curso' },
   };
   const currentAction = ride.status ? nextActionMap[ride.status] : null;
+  const myPos = driverCoords ?? ride.carLocation ?? null;
+  const nearPickup = !ride.pickupCoords || !myPos ? null : distMeters(myPos, ride.pickupCoords) <= 180;
+  const distanceToPickup = ride.pickupCoords && myPos ? Math.round(distMeters(myPos, ride.pickupCoords)) : null;
+  const mustArriveFirst = ride.status === RideStatus.PICKING_UP && nearPickup === false;
 
   if (!currentAction) return null;
 
@@ -79,9 +92,20 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
       </div>
 
       {/* 3. Acção Principal do Motorista (Destaque ergonómico) */}
+      {ride.status === RideStatus.PICKING_UP && (
+        <div className={`rounded-2xl px-3 py-2 text-[11px] font-bold border ${
+          nearPickup ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-300' : 'bg-amber-500/10 border-amber-400/30 text-amber-200'
+        }`}>
+          {nearPickup ? 'Chegaste ao ponto de recolha. Podes iniciar a corrida.' :
+           nearPickup === null ? 'A obter a tua localização para confirmar a chegada…' :
+           `Ainda estás a ${distanceToPickup} m do ponto de recolha. Iniciar corrida bloqueado até chegares.`}
+        </div>
+      )}
       <button
-        onClick={() => onAdvanceStatus(currentAction.next)}
-        className="w-full py-4 px-4 rounded-2xl golden-gradient text-white font-headline font-black text-sm uppercase tracking-wider shadow-glow gold-box-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
+        onClick={() => { if (!mustArriveFirst) void onAdvanceStatus(currentAction.next); }}
+        disabled={mustArriveFirst}
+        style={mustArriveFirst ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+        className="w-full py-4 px-4 rounded-2xl golden-gradient text-white font-headline font-black text-sm uppercase tracking-wider shadow-glow active:scale-98 luxury-transition flex items-center justify-center gap-2"
       >
         <span className="material-symbols-outlined text-xl">{currentAction.icon}</span>
         <span>{currentAction.label}</span>

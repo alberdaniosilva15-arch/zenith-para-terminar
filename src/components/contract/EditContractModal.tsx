@@ -5,6 +5,7 @@ import { mapService } from '../../services/mapService';
 import { googleRoute } from '../../lib/googleMaps';
 import { Toggle } from './ContractUi';
 import type { Contract, ContractPause } from './ContractUi';
+import GoogleLocationPicker from './GoogleLocationPicker';
 
 export interface DriverOption {
   id: string;
@@ -36,6 +37,10 @@ const EditContractModal: React.FC<EditContractModalProps> = ({ contract, drivers
   const [driverId, setDriverId] = useState(contract.driver_id ?? '');
   const [price, setPrice] = useState(contract.price_per_trip_kz != null ? String(contract.price_per_trip_kz) : '');
   const [notes, setNotes] = useState(contract.notes ?? '');
+  const [originLat, setOriginLat] = useState<number | undefined>(contract.origin_lat);
+  const [originLng, setOriginLng] = useState<number | undefined>(contract.origin_lng);
+  const [destLat, setDestLat] = useState<number | undefined>(contract.dest_lat);
+  const [destLng, setDestLng] = useState<number | undefined>(contract.dest_lng);
   const [pauses, setPauses] = useState<ContractPause[]>(contract.pauses ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,25 +71,25 @@ const EditContractModal: React.FC<EditContractModalProps> = ({ contract, drivers
     }
     setSaving(true);
     try {
-      let destLat = contract.dest_lat;
-      let destLng = contract.dest_lng;
-      if (dest.trim() !== (contract.dest_address ?? contract.address ?? '').trim()) {
+      let newDestLat = destLat ?? contract.dest_lat;
+      let newDestLng = destLng ?? contract.dest_lng;
+      if (newDestLat == null || newDestLng == null) {
         const coords = await mapService.geocodeAddress(dest.trim());
-        if (coords) { destLat = coords.lat; destLng = coords.lng; }
+        if (coords) { newDestLat = coords.lat; newDestLng = coords.lng; }
       }
-      let originLat = contract.origin_lat;
-      let originLng = contract.origin_lng;
-      if (origin.trim() !== (contract.origin_address ?? '').trim()) {
+      let newOriginLat = originLat ?? contract.origin_lat;
+      let newOriginLng = originLng ?? contract.origin_lng;
+      if (newOriginLat == null || newOriginLng == null) {
         const coords = await mapService.geocodeAddress(origin.trim());
-        if (coords) { originLat = coords.lat; originLng = coords.lng; }
+        if (coords) { newOriginLat = coords.lat; newOriginLng = coords.lng; }
       }
 
       let routePolyline = contract.route_polyline ?? null;
       let routeDistanceKm = contract.route_distance_km ?? null;
       let routeDurationMin = contract.route_duration_min ?? null;
-      if (destLat != null && destLng != null && originLat != null && originLng != null) {
+      if (newDestLat != null && newDestLng != null && newOriginLat != null && newOriginLng != null) {
         try {
-          const route = await googleRoute({ lat: originLat, lng: originLng }, { lat: destLat, lng: destLng });
+          const route = await googleRoute({ lat: newOriginLat, lng: newOriginLng }, { lat: newDestLat, lng: newDestLng });
           if (route) {
             routePolyline = route.polyline || null;
             routeDistanceKm = route.distanceKm;
@@ -100,10 +105,10 @@ const EditContractModal: React.FC<EditContractModalProps> = ({ contract, drivers
           address: dest.trim(),
           origin_address: origin.trim(),
           dest_address: dest.trim(),
-          origin_lat: originLat,
-          origin_lng: originLng,
-          dest_lat: destLat,
-          dest_lng: destLng,
+          origin_lat: newOriginLat,
+          origin_lng: newOriginLng,
+          dest_lat: newDestLat,
+          dest_lng: newDestLng,
           time_start: timeStart,
           time_end: timeEnd,
           contact_name: contactName.trim() || null,
@@ -160,6 +165,16 @@ const EditContractModal: React.FC<EditContractModalProps> = ({ contract, drivers
             <label className="zr-label">Ponto de destino</label>
             <input className="zr-input" value={dest} onChange={(e) => setDest(e.target.value)} />
           </div>
+          <GoogleLocationPicker
+            label="Confirmar recolha no mapa"
+            value={{ address: origin, lat: originLat, lng: originLng }}
+            onChange={(v) => { setOrigin(v.address); setOriginLat(v.lat); setOriginLng(v.lng); }}
+          />
+          <GoogleLocationPicker
+            label="Confirmar destino no mapa"
+            value={{ address: dest, lat: destLat, lng: destLng }}
+            onChange={(v) => { setDest(v.address); setDestLat(v.lat); setDestLng(v.lng); }}
+          />
           <div style={{ display: 'flex', gap: '12px' }}>
             <div style={{ flex: 1 }}>
               <label className="zr-label">Hora ida</label>

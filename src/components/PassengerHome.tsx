@@ -53,7 +53,7 @@ import { useSilentTripleTap } from '../hooks/useSilentTripleTap';
 import { MapSingleton } from '../lib/mapInstance';
 import type mapboxgl from 'mapbox-gl';
 import { drawRoute, clearRoute } from '../map/mapRoutingLayer';
-import { googleMapDrawRoute, googleMapClearRoute } from '../lib/googleMapInstance';
+import { googleMapDrawRoute, googleMapClearRoute, googleMapSetVehicle, googleMapSetRoutePins } from '../lib/googleMapInstance';
 import type {
   RideState,
   AuctionState,
@@ -151,6 +151,16 @@ const PassengerHome: React.FC<PassengerHomeProps> = ({
   }, [emergencyPhone, navigate, showToast]);
 
   const routeDrawnRef     = useRef(false); // evita redesenhar a mesma rota
+
+  // Marcador do carro do motorista em movimento (Realtime driver_locations)
+  useEffect(() => {
+    googleMapSetVehicle(ride.carLocation ?? null);
+  }, [ride.carLocation?.lat, ride.carLocation?.lng]);
+
+  // Pinos A (recolha) e B (destino) no mapa Google
+  useEffect(() => {
+    googleMapSetRoutePins(pickupCoords, destCoords);
+  }, [pickupCoords?.lat, pickupCoords?.lng, destCoords?.lat, destCoords?.lng]);
 
   // ── GPS AUTOMÁTICO (hook extraído) ──
   const { userLocation, setUserLocation } = usePassengerGPS({

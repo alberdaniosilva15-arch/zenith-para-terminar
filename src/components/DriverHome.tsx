@@ -660,7 +660,7 @@ const DriverHome: React.FC<DriverHomeProps> = ({
         {/* MAPA OPERACIONAL EM MOLDURA LIQUID GLASS (com ErrorBoundary granular) */}
         <DriverMapSection
           shouldMountMap={shouldMountMap}
-          carLocation={ride.carLocation ?? null}
+          carLocation={driverCoords ?? ride.carLocation ?? null}
           navEtaMin={navEtaMin}
         />
 
@@ -708,6 +708,7 @@ const DriverHome: React.FC<DriverHomeProps> = ({
           ride={ride}
           driverId={driverId}
           onAdvanceStatus={onAdvanceStatus}
+          driverCoords={driverCoords}
         />
 
         {/* Canal de Voz/Chat de Motoristas */}

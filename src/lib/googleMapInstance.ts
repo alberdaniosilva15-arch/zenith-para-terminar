@@ -10,12 +10,13 @@ let googleNs: GoogleMapsApi | null = null;
 let centerMarker: google.maps.Marker | null = null;
 let routePolyline: google.maps.Polyline | null = null;
 let pendingRoute: GeoJSON.LineString | null = null;
+const markers = new Map<string, google.maps.Marker>();
 let loadPromise: Promise<GoogleMapsApi | null> | null = null;
 let keyPromise: Promise<string | null> | null = null;
 
 const KEY_STORAGE = 'zr-gmap-key-runtime';
 
-const DARK_STYLE: google.maps.MapTypeStyle[] = [
+export const GOOGLE_DARK_STYLES: google.maps.MapTypeStyle[] = [
   { elementType: 'geometry', stylers: [{ color: '#0b0b0d' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#b4b4bb' }] },
   { elementType: 'labels.text.stroke', stylers: [{ color: '#050506' }] },
@@ -125,7 +126,7 @@ export async function initGoogleMap(
       fullscreenControl: false,
       streetViewControl: false,
       mapTypeControl: false,
-      styles: DARK_STYLE,
+      styles: GOOGLE_DARK_STYLES,
     });
     googleMap = map;
     if (opts.marker !== false) {
@@ -155,6 +156,8 @@ export async function initGoogleMap(
 export function destroyGoogleMap(): void {
   try { routePolyline?.setMap(null); } catch { /* ignore */ }
   try { centerMarker?.setMap(null); } catch { /* ignore */ }
+  markers.forEach((m) => { try { m.setMap(null); } catch { /* ignore */ } });
+  markers.clear();
   routePolyline = null;
   centerMarker = null;
   googleMap = null;
@@ -218,4 +221,52 @@ export function googleMapClearRoute(): void {
   pendingRoute = null;
   try { routePolyline?.setMap(null); } catch { /* ignore */ }
   routePolyline = null;
+}
+
+
+export function googleMapUpsertMarker(
+  key: string,
+  coords: LatLng,
+  opts: { color: string; label?: string; scale?: number },
+): boolean {
+  if (!googleMap || !googleNs?.maps) return false;
+  const pos = { lat: coords.lat, lng: coords.lng };
+  let marker = markers.get(key);
+  if (!marker) {
+    marker = new googleNs.maps.Marker({
+      map: googleMap,
+      position: pos,
+      zIndex: key === 'vehicle' ? 20 : 10,
+      icon: {
+        path: googleNs.maps.SymbolPath.CIRCLE,
+        scale: opts.scale ?? 8,
+        fillColor: opts.color,
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 2.5,
+      },
+      label: opts.label ? { text: opts.label, color: '#000000', fontSize: '10px', fontWeight: '700' } : undefined,
+    });
+    markers.set(key, marker);
+  } else {
+    marker.setPosition(pos);
+  }
+  return true;
+}
+
+export function googleMapRemoveMarker(key: string): void {
+  const m = markers.get(key);
+  if (m) { try { m.setMap(null); } catch { /* ignore */ } markers.delete(key); }
+}
+
+export function googleMapSetVehicle(coords: LatLng | null | undefined): boolean {
+  if (!coords) { googleMapRemoveMarker('vehicle'); return false; }
+  return googleMapUpsertMarker('vehicle', coords, { color: '#ffffff', label: 'Z', scale: 10 });
+}
+
+export function googleMapSetRoutePins(pickup?: LatLng | null, dest?: LatLng | null): void {
+  if (pickup) googleMapUpsertMarker('pickup', pickup, { color: '#22c55e', label: 'A', scale: 8 });
+  else googleMapRemoveMarker('pickup');
+  if (dest) googleMapUpsertMarker('dest', dest, { color: '#ef4444', label: 'B', scale: 8 });
+  else googleMapRemoveMarker('dest');
 }

@@ -14,6 +14,7 @@ import {
 } from './ContractUi';
 import type { ContractType, ContractFormState } from './ContractUi';
 import type { DriverOption } from './EditContractModal';
+import GoogleLocationPicker from './GoogleLocationPicker';
 
 interface AddContractFormProps {
   activeContractType: ContractType;
@@ -124,11 +125,23 @@ const AddContractForm: React.FC<AddContractFormProps> = ({
           />
         </div>
 
+        <GoogleLocationPicker
+          label="Confirmar recolha no mapa"
+          value={{ address: form.origin_address, lat: form.origin_lat, lng: form.origin_lng }}
+          onChange={(v) => onFormChange(p => ({ ...p, origin_address: v.address, origin_lat: v.lat, origin_lng: v.lng }))}
+        />
+
         <ZField
           label="Ponto de Destino (Onde vão lhe deixar)"
           value={form.dest_address}
           onChange={v => onFormChange(p => ({ ...p, dest_address: v, address: v }))}
           placeholder="Ex: Colégio São Francisco / Escola Internacional, Talatona"
+        />
+
+        <GoogleLocationPicker
+          label="Confirmar destino no mapa"
+          value={{ address: form.dest_address, lat: form.dest_lat, lng: form.dest_lng }}
+          onChange={(v) => onFormChange(p => ({ ...p, dest_address: v.address, address: v.address, dest_lat: v.lat, dest_lng: v.lng }))}
         />
 
         {showGuardianFields && (

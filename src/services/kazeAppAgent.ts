@@ -10,7 +10,7 @@
 
 import { mapService, LUANDA_STATIC_LOCATIONS } from './mapService';
 import { cotarPreco, fraseDoPreco } from './fareQuote';
-import { supabase } from '../lib/supabase';
+import { supabase, edgeFunctionUrl, SUPABASE_PUBLISHABLE_KEY } from '../lib/supabase';
 import { getLocalKazeResponse } from './geminiService';
 import { normalizeAngolanSpeech } from '../lib/angolaSpeechNormalizer';
 import type { LatLng } from '../types';
@@ -351,6 +351,58 @@ export class KazeAppAgent {
   /**
    * Processa a mensagem do utilizador e determina se há acção para executar no app
    */
+  /** Agente via Edge Function (chaves de IA ficam no servidor). */
+  private async _callServerAgent(message: string, context: ContextoDoAgente): Promise<KazeAgentResult | null> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return null;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      let res: Response;
+      try {
+        res = await fetch(edgeFunctionUrl('gemini-proxy'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            action: 'kaze_agent',
+            message,
+            kazeContext: {
+              userName: context.userName ?? undefined,
+              userRole: context.userRole,
+              userLocation: context.userLocation ?? undefined,
+              userAddress: context.userAddress ?? undefined,
+              userDistrict: context.userDistrict ?? undefined,
+              hasActiveRide: !!context.hasActiveRide,
+              ride: context.ride ?? null,
+              recentRides: context.recentRides ?? null,
+              currentScreen: context.currentScreen ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
+              pendingAction: context.pendingAction ?? null,
+            },
+          }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!res.ok) return null;
+      const data = await res.json() as { result?: { thought?: string; text?: string; action?: { name?: string; args?: Record<string, unknown> } | null } | null };
+      const result = data?.result;
+      if (!result || !result.text) return null;
+      if (result.action?.name) {
+        const resolved = await this._resolveToolAction(result.action.name, result.action.args ?? {}, result.text, context, message);
+        if (resolved) return resolved;
+      }
+      return { text: result.text, speakText: result.text };
+    } catch (err) {
+      console.warn('[KazeAppAgent] server agent falhou:', err);
+      return null;
+    }
+  }
+
   async processUserMessage(
     message: string,
     context: ContextoDoAgente
@@ -406,6 +458,14 @@ export class KazeAppAgent {
       } catch (err) {
         console.warn('[KazeAppAgent] Gemini tool call falhou, usando analisador local:', err);
       }
+    }
+
+    // ── 4b. Agente no servidor (Edge Function, chaves de IA nunca no browser) ──
+    try {
+      const serverResult = await this._callServerAgent(trimmed, context);
+      if (serverResult) return serverResult;
+    } catch (err) {
+      console.warn('[KazeAppAgent] Agente servidor falhou, usando analisador local:', err);
     }
 
     // ── 5. Fallback Local Inteligente (Regex & NLP local sem rede) ───────────

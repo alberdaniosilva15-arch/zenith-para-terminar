@@ -129,6 +129,63 @@ const INPUT_SAMPLE_RATE = 16_000;  // exigido pela Live API
 const OUTPUT_SAMPLE_RATE = 24_000; // devolvido pela Live API
 const MIC_BUFFER_FRAMES = 2048;    // ~128 ms a 16 kHz — equilíbrio latência/custo
 
+const MIC_CONSTRAINTS: MediaStreamConstraints = {
+  audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+  video: false,
+};
+
+interface PrimedAudioRig {
+  inputCtx: AudioContext;
+  outputCtx: AudioContext;
+  masterGain: GainNode;
+  outputAnalyser: AnalyserNode;
+  actualInputRate: number;
+  earlyMic: Promise<MediaStream> | null;
+}
+let primedAudioRig: PrimedAudioRig | null = null;
+
+/** Cria AudioContexts + pede microfone SINCRONAMENTE dentro do gesto do toque.
+ *  Deve ser chamado no início do handler (antes de qualquer await). */
+export function primeKazeAudio(): void {
+  if (primedAudioRig || typeof window === 'undefined') return;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return;
+  try {
+    const inputCtx = new AC({ sampleRate: INPUT_SAMPLE_RATE });
+    const outputCtx = new AC({ sampleRate: OUTPUT_SAMPLE_RATE });
+    const masterGain = outputCtx.createGain();
+    masterGain.gain.value = 1;
+    const outputAnalyser = outputCtx.createAnalyser();
+    outputAnalyser.fftSize = 256;
+    outputAnalyser.smoothingTimeConstant = 0.6;
+    masterGain.connect(outputAnalyser);
+    outputAnalyser.connect(outputCtx.destination);
+    try {
+      const unlock = outputCtx.createBufferSource();
+      unlock.buffer = outputCtx.createBuffer(1, 1, OUTPUT_SAMPLE_RATE);
+      unlock.connect(masterGain);
+      unlock.start(0);
+    } catch { /* cosmético */ }
+    void inputCtx.resume().catch(() => {});
+    void outputCtx.resume().catch(() => {});
+    let earlyMic: Promise<MediaStream> | null = null;
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      earlyMic = navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+      earlyMic.catch(() => {});
+    }
+    primedAudioRig = { inputCtx, outputCtx, masterGain, outputAnalyser, actualInputRate: inputCtx.sampleRate, earlyMic };
+  } catch { /* fallback no arranque normal */ }
+}
+
+export function disposePrimedKazeAudio(): void {
+  const rig = primedAudioRig;
+  primedAudioRig = null;
+  if (!rig) return;
+  try { rig.earlyMic?.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {}); } catch { /* ignore */ }
+  void rig.inputCtx.close().catch(() => {});
+  void rig.outputCtx.close().catch(() => {});
+}
+
 /**
  * Tecto para o `ai.live.connect`.
  *
@@ -383,43 +440,38 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
   //  Entrada: 16 kHz para o formato exigido pela Live API.
   //  Saída:   24 kHz para reproduzir o que o modelo devolve.
   const AudioContextClass = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioContextClass) {
+  if (!AudioContextClass && !primedAudioRig) {
     throw new Error('Este browser não suporta processamento de áudio.');
   }
 
-  const inputCtx = new AudioContextClass({ sampleRate: INPUT_SAMPLE_RATE });
-  const outputCtx = new AudioContextClass({ sampleRate: OUTPUT_SAMPLE_RATE });
+  let inputCtx: AudioContext;
+  let outputCtx: AudioContext;
+  let masterGain: GainNode;
+  let outputAnalyser: AnalyserNode;
+  let actualInputRate: number;
+  let primedMic: Promise<MediaStream> | null = null;
+
+  if (primedAudioRig) {
+    ({ inputCtx, outputCtx, masterGain, outputAnalyser, actualInputRate, earlyMic: primedMic } = primedAudioRig);
+    primedAudioRig = null;
+  } else {
+    const AC = AudioContextClass!;
+    inputCtx = new AC({ sampleRate: INPUT_SAMPLE_RATE });
+    outputCtx = new AC({ sampleRate: OUTPUT_SAMPLE_RATE });
+    actualInputRate = inputCtx.sampleRate;
+    masterGain = outputCtx.createGain();
+    masterGain.gain.value = 1;
+    outputAnalyser = outputCtx.createAnalyser();
+    outputAnalyser.fftSize = 256;
+    outputAnalyser.smoothingTimeConstant = 0.6;
+    masterGain.connect(outputAnalyser);
+    outputAnalyser.connect(outputCtx.destination);
+  }
   kazeDiagContadores.audioCtxCriados += 2;
   kazeDiag('live:audioctx_criados', {
-    sid,
-    origem: 'live',
-    quantos: 2,
-    total_acumulado: kazeDiagContadores.audioCtxCriados,
-    entrada: inputCtx.state,
-    saida: outputCtx.state,
+    sid, origem: 'live', quantos: 2, total_acumulado: kazeDiagContadores.audioCtxCriados,
+    entrada: inputCtx.state, saida: outputCtx.state,
   });
-
-  const actualInputRate = inputCtx.sampleRate;
-
-  // Ganho mestre a 1. Existe para o caminho fonte -> ganho -> destino estar
-  // sempre montado num único sítio (e para um mudo futuro ser uma linha).
-  const masterGain = outputCtx.createGain();
-  masterGain.gain.value = 1;
-
-  // ── Analisador de saída: a amplitude real da voz do Kaze ──────────────────
-  //
-  // É isto que faz os lábios do avatar acompanharem a fala. Sem ele só se sabe
-  // *se* o Kaze está a falar (o `onSpeakingChange` é binário) — não *quanto*.
-  // Um avatar que abre e fecha a boca sempre igual parece um LED a piscar.
-  //
-  // Montagem: fonte -> masterGain -> analyser -> destination. O analisador é um
-  // nó de passagem (não altera o som) e é barato: `fftSize` pequeno chega, não
-  // se está a fazer espectro, só a medir energia.
-  const outputAnalyser = outputCtx.createAnalyser();
-  outputAnalyser.fftSize = 256;
-  outputAnalyser.smoothingTimeConstant = 0.6;
-  masterGain.connect(outputAnalyser);
-  outputAnalyser.connect(outputCtx.destination);
 
   /** Buffer reutilizado — alocar a cada leitura faria o GC tremer a boca. */
   const leiturasOnda = new Uint8Array(outputAnalyser.frequencyBinCount);
@@ -448,17 +500,8 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
   //  WebSocket (vários segundos) — e o gesto expirava: o Kaze não activava e
   //  mostrava "Não foi possível aceder ao microfone". Guardamos a promessa e
   //  o `startMic` consome-a quando lá chegar.
-  const MIC_CONSTRAINTS: MediaStreamConstraints = {
-    audio: {
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-      channelCount: 1,
-    },
-    video: false,
-  };
-  let earlyMic: Promise<MediaStream> | null = null;
-  if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+  let earlyMic: Promise<MediaStream> | null = primedMic;
+  if (!earlyMic && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
     earlyMic = navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
     // Evitar rejeição não tratada se falharmos antes de chegar ao startMic.
     earlyMic.catch(() => {});

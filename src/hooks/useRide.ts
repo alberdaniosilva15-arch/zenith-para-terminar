@@ -545,6 +545,20 @@ export function useRide(): UseRideReturn {
       return;
     }
 
+    // Geofence: não deixar iniciar a corrida sem o motorista estar na recolha
+    if (status === RideStatus.IN_PROGRESS && ride.pickupCoords && ride.carLocation) {
+      const R = 6371000;
+      const a = ride.pickupCoords, b = ride.carLocation;
+      const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+      const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+      const s = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+      const dist = R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+      if (dist > 180) {
+        showToast(`Ainda estás a ${Math.round(dist)} m do ponto de recolha. Aproxima-te para iniciar.`, 'error');
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const { data, error: e } = await rideService.updateRideStatus(ride.rideId, status);
@@ -556,7 +570,7 @@ export function useRide(): UseRideReturn {
     } finally {
       setLoading(false);
     }
-  }, [ride.rideId, cancelRide, showToast]);
+  }, [ride.rideId, ride.pickupCoords, ride.carLocation, cancelRide, showToast]);
 
   // ── submitReview ────────────────────────────────────────────────────────────
   const submitReview = useCallback(async (score: number, comment?: string) => {
