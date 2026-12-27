@@ -356,7 +356,7 @@ const RideRequestForm: React.FC<RideRequestFormProps> = ({
           data-purpose="primary-order-cta"
         >
           <span className="w-7"></span>
-          <span className="font-extrabold tracking-[0.16em] text-[13.5px] text-[#121212] drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]">
+          <span className="font-extrabold tracking-[0.16em] text-[13.5px] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
             {calculating ? 'A CALCULAR ROTA...' : searching ? 'A LOCALIZAR...' : isReady ? 'CALCULAR PREÇO' : 'CHAMAR TÁXI'}
           </span>
           <span className="w-7 h-7 rounded-full bg-[#131313]/90 text-[#ffffff] flex items-center justify-center shadow-md border border-[#ffffff]/40 flex-shrink-0">
@@ -425,7 +425,7 @@ const RideRequestForm: React.FC<RideRequestFormProps> = ({
                       onClick={() => setProposedPrice(String(value))}
                       className={`text-[10px] font-bold py-1.5 rounded-full border transition ${
                         isActive
-                          ? 'bg-[#e5e5e5] text-[#121212] border-[#e5e5e5]'
+                          ? 'bg-white/10 text-white border-white/50'
                           : 'text-[#f1f1f1] border-[#e5e5e5]/20 hover:border-[#e5e5e5]/40'
                       }`}
                     >

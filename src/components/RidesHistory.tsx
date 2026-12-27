@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { readCache, writeCache, dedupe } from '../lib/readCache';
+import { SkeletonList } from './SkeletonCard';
 import { rideService } from '../services/rideService';
 import { geminiService } from '../services/geminiService';
 import { useAuth } from '../contexts/AuthContext';
@@ -63,22 +65,26 @@ const STATUS_CONFIG: Record<string, { label: string; chipClass: string }> = {
 const RidesHistory: React.FC<RidesHistoryProps> = ({ userId }) => {
   const { role } = useAuth();
 
-  const [rides,       setRides]       = useState<DbRide[]>([]);
-  const [total,       setTotal]       = useState(0);
+  const cachedFirst = readCache<{ rides: DbRide[]; total: number }>(`rides:${userId}:0`, 60_000);
+  const [rides,       setRides]       = useState<DbRide[]>(cachedFirst?.data.rides ?? []);
+  const [total,       setTotal]       = useState(cachedFirst?.data.total ?? 0);
   const [page,        setPage]        = useState(0);
-  const [loading,     setLoading]     = useState(true);
+  const [loading,     setLoading]     = useState(!cachedFirst);
   const [loadingMore, setLoadingMore] = useState(false);
   const [aiSummary,   setAiSummary]   = useState<string>('A analisar o teu histórico...');
   const [expandedId,  setExpandedId]  = useState<string | null>(null);
 
   const loadRides = useCallback(async (pageNum = 0) => {
-    if (pageNum === 0) setLoading(true);
-    else setLoadingMore(true);
+    if (pageNum === 0 && !readCache(`rides:${userId}:0`, 60_000)) setLoading(true);
+    else if (pageNum > 0) setLoadingMore(true);
 
-    const { rides: newRides, total: newTotal } = await rideService.getRideHistory(userId, pageNum, PAGE_SIZE);
+    const { rides: newRides, total: newTotal } = await dedupe(`rides:${userId}:${pageNum}`, () =>
+      rideService.getRideHistory(userId, pageNum, PAGE_SIZE)
+    );
 
     setTotal(newTotal);
     setRides(prev => pageNum === 0 ? newRides : [...prev, ...newRides]);
+    if (pageNum === 0) writeCache(`rides:${userId}:0`, { rides: newRides, total: newTotal });
 
     if (pageNum === 0) setLoading(false);
     else setLoadingMore(false);
@@ -112,13 +118,7 @@ const RidesHistory: React.FC<RidesHistoryProps> = ({ userId }) => {
 
   const hasMore = rides.length < total;
 
-  if (loading) {
-    return (
-      <div className="zr-app" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-        <div className="zr-loading-dots"><span></span><span></span><span></span></div>
-      </div>
-    );
-  }
+  if (loading) return <SkeletonList count={4} />;
 
   return (
     <div className="zr-app" style={{ minHeight: '100vh', paddingBottom: '120px' }}>

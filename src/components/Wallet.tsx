@@ -15,6 +15,8 @@ import DriverRecharge from './driver/DriverRecharge';
 
 const ZENITHPAY_ENABLED = false;
 import { useAppStore } from '../store/useAppStore';
+import { SkeletonList } from './SkeletonCard';
+import { readCache, writeCache, dedupe } from '../lib/readCache';
 
 interface WalletProps { userId: string; }
 
@@ -30,9 +32,11 @@ const Wallet: React.FC<WalletProps> = ({ userId }) => {
   const { role, profile } = useAuth();
   const isDriver = role === UserRole.DRIVER;
 
-  const [wallet,       setWallet]       = useState<DbWallet | null>(null);
-  const [transactions, setTransactions] = useState<DbTransaction[]>([]);
-  const [loading,      setLoading]      = useState(true);
+  const cachedWalletInit = readCache<DbWallet>(`wallet:${userId}:wallet`, 10 * 60_000);
+  const cachedTxInit = readCache<DbTransaction[]>(`wallet:${userId}:tx:0`, 60_000);
+  const [wallet,       setWallet]       = useState<DbWallet | null>(cachedWalletInit?.data ?? null);
+  const [transactions, setTransactions] = useState<DbTransaction[]>(cachedTxInit?.data ?? []);
+  const [loading,      setLoading]      = useState(!(cachedWalletInit || cachedTxInit));
   const [loadingMore,  setLoadingMore]  = useState(false);
   const [page,         setPage]         = useState(0);
   const [hasMore,      setHasMore]      = useState(true);
@@ -134,20 +138,25 @@ const Wallet: React.FC<WalletProps> = ({ userId }) => {
 
   // ------------------------------------------------------------------
   const loadData = useCallback(async (pageNum = 0) => {
-    if (pageNum === 0) setLoading(true); else setLoadingMore(true);
+    if (pageNum === 0 && !readCache(`wallet:${userId}:tx:0`, 60_000)) setLoading(true);
+    else if (pageNum > 0) setLoadingMore(true);
     const from = pageNum * PAGE_SIZE;
 
     try {
-      const [walletRes, txRes] = await Promise.all([
+      const [walletRes, txRes] = await dedupe(`wallet:${userId}:${pageNum}`, () => Promise.all([
         pageNum === 0 ? supabase.from('wallets').select('*').eq('user_id', userId).single() : Promise.resolve({ data: null, error: null }),
         supabase.from('transactions').select('*').eq('user_id', userId)
           .order('created_at', { ascending: false }).range(from, from + PAGE_SIZE - 1),
-      ]);
+      ]));
 
-      if (walletRes.data) setWallet(walletRes.data as DbWallet);
+      if (walletRes.data) {
+        setWallet(walletRes.data as DbWallet);
+        writeCache(`wallet:${userId}:wallet`, walletRes.data);
+      }
       if (txRes.data) {
         setTransactions(prev => pageNum === 0 ? txRes.data as DbTransaction[] : [...prev, ...txRes.data as DbTransaction[]]);
         setHasMore(txRes.data.length === PAGE_SIZE);
+        if (pageNum === 0) writeCache(`wallet:${userId}:tx:0`, txRes.data);
       }
 
       // Carregar crédito operacional do motorista
@@ -249,11 +258,7 @@ const Wallet: React.FC<WalletProps> = ({ userId }) => {
     }
   };
 
-  if (loading) return (
-    <div className="zr-app" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
-      <div className="zr-loading-dots"><span></span><span></span><span></span></div>
-    </div>
-  );
+  if (loading) return <SkeletonList count={4} />;
 
   const balance = wallet?.balance ?? 0;
 

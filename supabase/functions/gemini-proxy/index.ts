@@ -21,6 +21,7 @@ import {
   corsForbidden,
   resolveCorsHeaders,
 } from '../_shared/cors.ts';
+import { cacheGet, cacheSet } from '../_shared/cache.ts';
 import { GoogleGenerativeAI } from 'https://esm.sh/@google/generative-ai@0.21.0';
 
 const GEMINI_API_KEY    = Deno.env.get('GEMINI_API_KEY')!;
@@ -311,7 +312,7 @@ const supabaseAdmin   = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
 async function logAiUsage(params: { userId: string; action: string; tokensUsed?: number; estimatedCost?: number; errorReturned?: string | null; }) {
   try {
-    await supabaseAdmin.from('ai_usage_logs').insert({
+    const ins = supabaseAdmin.from('ai_usage_logs').insert({
       user_id: params.userId,
       action: params.action,
       tokens_used: params.tokensUsed ?? 0,
@@ -319,6 +320,10 @@ async function logAiUsage(params: { userId: string; action: string; tokensUsed?:
       error_returned: params.errorReturned ?? null,
       created_at: new Date().toISOString(),
     });
+    // Não bloquear a resposta à espera do log.
+    const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+    if (rt?.waitUntil) rt.waitUntil(ins);
+    else void ins;
   } catch (err) {
     console.warn('[gemini-proxy] Falha ao registar ai_usage_logs:', err);
   }
@@ -370,6 +375,14 @@ function cleanupIpCounters() {
 
 // =============================================================================
 Deno.serve(async (req: Request) => {
+  const t0 = performance.now();
+  const serverTiming = () => {
+    const ms = Math.round(performance.now() - t0);
+    // Rastreio de pedidos lentos (equivalente leve a OpenTelemetry; ligar a um
+    // colector OTLP quando existir endpoint configurado).
+    if (ms > 1500) console.warn(`[slow-request] gemini-proxy ${ms}ms ${req.method} ${new URL(req.url).pathname}`);
+    return `total;dur=${ms}`;
+  };
   const corsHeaders = resolveCorsHeaders(req, CORS_OPTIONS);
   if (req.headers.get('Origin') && !corsHeaders) {
     return corsForbidden();
@@ -380,7 +393,7 @@ Deno.serve(async (req: Request) => {
     applyCors(
       new Response(JSON.stringify(data), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Server-Timing': serverTiming() },
       }),
       corsHeaders,
     );
@@ -388,7 +401,7 @@ Deno.serve(async (req: Request) => {
     applyCors(
       new Response(JSON.stringify({ error: true, message }), {
         status,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Server-Timing': serverTiming() },
       }),
       corsHeaders,
     );
@@ -489,6 +502,11 @@ Deno.serve(async (req: Request) => {
       // ----------------------------------------------------------------
       case 'search_locations': {
         const { query } = payload as { query: string };
+        const qRaw = String((payload as { query?: unknown }).query ?? '').trim();
+        const cacheKey = 'zr:loc:' + qRaw.toLowerCase().slice(0, 120);
+        const cachedVal = await cacheGet<unknown>(cacheKey);
+        if (cachedVal) return ok(cachedVal);
+
         const res = await ai.models.generateContent({
           model: 'gemini-2.5-flash',
           contents: `Localize pontos de interesse em Luanda, Angola: "${query}".
@@ -521,12 +539,19 @@ Máximo 8 resultados. Usa coordenadas geográficas REAIS de Luanda.`,
             },
           },
         });
-        return ok(JSON.parse(res.text ?? '{"locations":[]}'));
+        const locResult = JSON.parse(res.text ?? '{"locations":[]}');
+        if (qRaw) await cacheSet(cacheKey, locResult, 600);
+        return ok(locResult);
       }
 
       // ----------------------------------------------------------------
       case 'explore_luanda': {
         const { query } = payload as { query: string };
+        const qRaw = String((payload as { query?: unknown }).query ?? '').trim();
+        const cacheKey = 'zr:explore:' + qRaw.toLowerCase().slice(0, 160);
+        const cachedVal = await cacheGet<unknown>(cacheKey);
+        if (cachedVal) return ok(cachedVal);
+
         const res = await ai.models.generateContent({
           model: 'gemini-2.5-flash',
           contents: `Informações actualizadas sobre: "${query}" em Luanda, Angola.`,
@@ -535,7 +560,9 @@ Máximo 8 resultados. Usa coordenadas geográficas REAIS de Luanda.`,
         const sources = res.candidates?.[0]?.groundingMetadata?.groundingChunks
           ?.map((c: { web?: { uri?: string; title?: string } }) => ({ uri: c.web?.uri, title: c.web?.title }))
           .filter((s: { uri?: string }) => s.uri) ?? [];
-        return ok({ text: res.text, sources });
+        const expResult = { text: res.text, sources };
+        if (qRaw) await cacheSet(cacheKey, expResult, 900);
+        return ok(expResult);
       }
 
       // ----------------------------------------------------------------
@@ -630,7 +657,8 @@ JSON: { text: string, type: "info"|"motivation"|"safety" }`,
            const proxyRes = await fetch(openAiChatEndpoint(baseUrl), {
              method: 'POST',
              headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-             body: JSON.stringify(openAiPayload)
+             body: JSON.stringify(openAiPayload),
+             signal: AbortSignal.timeout(25000),
            });
            
            if (!proxyRes.ok) {
@@ -659,6 +687,7 @@ JSON: { text: string, type: "info"|"motivation"|"safety" }`,
               'anthropic-version': '2023-06-01',
               'Content-Type': 'application/json',
             },
+            signal: AbortSignal.timeout(25000),
             body: JSON.stringify({
               model: activeModel,
               max_tokens: 2048,
@@ -735,6 +764,7 @@ JSON: { text: string, type: "info"|"motivation"|"safety" }`,
             const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
               method: 'POST',
               headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+              signal: AbortSignal.timeout(20000),
               body: JSON.stringify({
                 model: GROQ_DEFAULT_MODEL,
                 messages: [

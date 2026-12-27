@@ -441,6 +441,34 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
     unlock.start(0);
   } catch { /* cosmético — não pode impedir a sessão */ }
 
+  // ── 0b-bis. Microfone pedido JÁ, dentro do gesto do utilizador ───────────
+  //  Em iOS Safari a permissão de getUserMedia exige activação do utilizador
+  //  (gesto). Antes isto era pedido só no fim do arranque — depois de um
+  //  `await import()` de ~400 kB, do pedido do token e do handshake do
+  //  WebSocket (vários segundos) — e o gesto expirava: o Kaze não activava e
+  //  mostrava "Não foi possível aceder ao microfone". Guardamos a promessa e
+  //  o `startMic` consome-a quando lá chegar.
+  const MIC_CONSTRAINTS: MediaStreamConstraints = {
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      channelCount: 1,
+    },
+    video: false,
+  };
+  let earlyMic: Promise<MediaStream> | null = null;
+  if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+    earlyMic = navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+    // Evitar rejeição não tratada se falharmos antes de chegar ao startMic.
+    earlyMic.catch(() => {});
+  }
+  const stopEarlyMic = () => {
+    const p = earlyMic;
+    earlyMic = null;
+    if (p) void p.then((stream) => stream.getTracks().forEach((t) => t.stop())).catch(() => {});
+  };
+
   const audioLibertado = await garantirAudioActivo();
   if (!audioLibertado) {
     // Não desistimos: `enqueueAudio` volta a tentar retomar no primeiro bloco.
@@ -467,6 +495,7 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
     if (!token) throw new Error('O servidor não devolveu um token de voz.');
   } catch (err) {
     // Os contextos já existem — fechá-los antes de desistir.
+    stopEarlyMic();
     void inputCtx.close().catch(() => {});
     void outputCtx.close().catch(() => {});
     const msg = err instanceof Error ? err.message : 'Serviço de voz indisponível.';
@@ -896,6 +925,7 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
         }),
       ]);
     } catch (err) {
+      stopEarlyMic();
       void inputCtx.close().catch(() => {});
       void outputCtx.close().catch(() => {});
       throw err;
@@ -920,15 +950,13 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
   const startMic = async () => {
     if (micStream) return;
 
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,   // evita que o Kaze se ouça a si próprio
-        noiseSuppression: true,
-        autoGainControl: true,
-        channelCount: 1,
-      },
-      video: false,
-    });
+    if (earlyMic) {
+      const pending = earlyMic;
+      earlyMic = null;
+      micStream = await pending;
+    } else {
+      micStream = await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+    }
 
     micSource = inputCtx.createMediaStreamSource(micStream);
     // Deprecado mas universal. Substituível por AudioWorklet sem tocar no resto.
