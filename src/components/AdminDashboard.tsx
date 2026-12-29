@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import FullPageSpinner from './FullPageSpinner';
-import { UserRole, AutonomousCommand } from '../types';
+import type { AutonomousCommand } from '../types';
+import { UserRole } from '../types';
 
 import { AdminLayout } from './admin/AdminLayout';
 

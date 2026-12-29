@@ -124,7 +124,7 @@ const DriverCopilot: React.FC<DriverCopilotProps> = ({
       );
       setAiAnswer(res.text);
       setIsAsking(false);
-    } catch (e: any) {
+    } catch {
       setAiAnswer('Kaze Copilot: Foca nas zonas de maior fluxo (Talatona, Maianga, Centro) para maximizar as tuas corridas hoje!');
     } finally {
       setLoadingAi(false);

@@ -7,7 +7,7 @@
 //  - Capitais provinciais e principais cidades de Angola (Benguela, Lobito, Huambo, Lubango, Cabinda, etc.)
 // =============================================================================
 
-import type { LocationResult, LatLng } from '../types';
+import type { LocationResult } from '../types';
 
 export interface DetailedLocationResult extends LocationResult {
   parent?: string;

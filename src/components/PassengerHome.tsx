@@ -20,7 +20,6 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import NotificationBell from './NotificationBell';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
 
 import LocationSearch from './passenger/LocationSearch';
 import RoutePreview from './passenger/RoutePreview';
@@ -52,7 +51,6 @@ import { useIdleMount } from '../hooks/useIdleMount';
 import { useAppStore } from '../store/useAppStore';
 import { useSilentTripleTap } from '../hooks/useSilentTripleTap';
 import { MapSingleton } from '../lib/mapInstance';
-import type mapboxgl from 'mapbox-gl';
 import { drawRoute, clearRoute } from '../map/mapRoutingLayer';
 import { googleMapDrawRoute, googleMapClearRoute, googleMapSetVehicle, googleMapSetRoutePins } from '../lib/googleMapInstance';
 import type {
@@ -60,7 +58,6 @@ import type {
   AuctionState,
   AuctionDriver,
   FareEstimate,
-  LocationResult,
   LatLng,
   PassengerScore,
   RidePrediction,
@@ -156,12 +153,12 @@ const PassengerHome: React.FC<PassengerHomeProps> = ({
   // Marcador do carro do motorista em movimento (Realtime driver_locations)
   useEffect(() => {
     googleMapSetVehicle(ride.carLocation ?? null);
-  }, [ride.carLocation?.lat, ride.carLocation?.lng]);
+  }, [ride.carLocation]);
 
   // Pinos A (recolha) e B (destino) no mapa Google
   useEffect(() => {
     googleMapSetRoutePins(pickupCoords, destCoords);
-  }, [pickupCoords?.lat, pickupCoords?.lng, destCoords?.lat, destCoords?.lng]);
+  }, [pickupCoords, destCoords]);
 
   // ── GPS AUTOMÁTICO (hook extraído) ──
   const { userLocation, setUserLocation } = usePassengerGPS({
@@ -187,17 +184,17 @@ const PassengerHome: React.FC<PassengerHomeProps> = ({
   }, []);
 
   useEffect(() => {
-    if (ride.pickup && ride.pickup !== pickupName) {
-      setPickupName(ride.pickup);
+    if (ride.pickup) {
+      setPickupName((prev) => (ride.pickup && ride.pickup !== prev ? ride.pickup : prev));
     }
-    if (ride.pickupCoords && (!pickupCoords || pickupCoords.lat !== ride.pickupCoords.lat || pickupCoords.lng !== ride.pickupCoords.lng)) {
-      setPickupCoords(ride.pickupCoords);
+    if (ride.pickupCoords) {
+      setPickupCoords((prev) => (ride.pickupCoords && (!prev || prev.lat !== ride.pickupCoords.lat || prev.lng !== ride.pickupCoords.lng) ? ride.pickupCoords : prev));
     }
-    if (ride.destination && ride.destination !== destName) {
-      setDestName(ride.destination);
+    if (ride.destination) {
+      setDestName((prev) => (ride.destination && ride.destination !== prev ? ride.destination : prev));
     }
-    if (ride.destCoords && (!destCoords || destCoords.lat !== ride.destCoords.lat || destCoords.lng !== ride.destCoords.lng)) {
-      setDestCoords(ride.destCoords);
+    if (ride.destCoords) {
+      setDestCoords((prev) => (ride.destCoords && (!prev || prev.lat !== ride.destCoords.lat || prev.lng !== ride.destCoords.lng) ? ride.destCoords : prev));
     }
   }, [ride.pickup, ride.pickupCoords, ride.destination, ride.destCoords]);
 
@@ -420,7 +417,7 @@ const PassengerHome: React.FC<PassengerHomeProps> = ({
         setPickupCoords(coords);
         setUserLocation(coords);
         success = true;
-      } catch (err) {
+      } catch {
         showToast('Não foi possível obter a tua localização. Activa o GPS.', 'error');
       } finally {
         setSearching(false);

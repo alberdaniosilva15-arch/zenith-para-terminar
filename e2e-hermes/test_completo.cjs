@@ -72,7 +72,7 @@ async function authFetch(anon, token, path, body) {
   const browser = await chromium.launch({ headless: true });
   const ctxD = await browser.newContext({ viewport: { width: 420, height: 900 }, storageState: undefined });
   const ctxP = await browser.newContext({ viewport: { width: 420, height: 900 }, storageState: undefined });
-  let rideId = null;
+  let rideId;
   try {
     // DRIVER (contexto isolado)
     const drv = await ctxD.newPage();
@@ -192,7 +192,7 @@ async function authFetch(anon, token, path, body) {
     }
 
     // 13. Verificação final na BD
-    const { status, json: rides } = await authFetch(ANON, pTok, '/rest/v1/rides?select=id,status,driver_confirmed,price_kz,distance_km,duration_min,driver_id,vehicle_type,accepted_at,started_at,completed_at&order=created_at.desc&limit=3', null);
+    const { json: rides } = await authFetch(ANON, pTok, '/rest/v1/rides?select=id,status,driver_confirmed,price_kz,distance_km,duration_min,driver_id,vehicle_type,accepted_at,started_at,completed_at&order=created_at.desc&limit=3', null);
     console.log('\n══════════ RESULTADOS BD ══════════');
     for (const r of (rides || [])) {
       console.log(`  ${r.id.slice(0,8)} | ${r.status} | conf=${r.driver_confirmed} | ${r.price_kz}Kz | ${r.distance_km}km | ${r.duration_min}min | driver=${(r.driver_id||'').slice(0,8)}`);

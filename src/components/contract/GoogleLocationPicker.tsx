@@ -41,7 +41,7 @@ const GoogleLocationPicker: React.FC<Props> = ({ label, value, onChange, placeho
         setLocating(true);
         const coords = { lat: latLng.lat(), lng: latLng.lng() };
         marker.setPosition(latLng);
-        let address = '';
+        let address: string;
         try { address = (await mapService.reverseGeocode(coords)) || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`; } catch { address = `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`; }
         setLocating(false);
         setQuery(address);

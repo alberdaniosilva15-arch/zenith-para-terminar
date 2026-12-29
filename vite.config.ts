@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -14,7 +14,7 @@ function zenithDevQrPlugin() {
   return {
     name: 'zenith-dev-qr',
     apply: 'serve' as const,
-    configureServer(server: import('vite').ViteDevServer) {
+    configureServer(server: ViteDevServer) {
       server.middlewares.use('/__dev/network-url', (_req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({
@@ -34,7 +34,7 @@ function zenithDevQrPlugin() {
         }
 
         try {
-          // @ts-ignore - qrcode-terminal does not ship TypeScript declarations
+          // @ts-expect-error - qrcode-terminal does not ship TypeScript declarations
           const qrModule = await import('qrcode-terminal');
           const qrcodeTerminal = (qrModule as { default?: { generate: (url: string, options?: { small?: boolean }) => void }; generate?: (url: string, options?: { small?: boolean }) => void }).default ?? qrModule;
 

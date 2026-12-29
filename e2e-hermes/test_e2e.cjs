@@ -5,7 +5,6 @@ const { createClient } = require('@supabase/supabase-js');
 const SUPABASE_URL = 'https://mhahnhnsaquqgqvnnwld.supabase.co';
 const SUPABASE_ANON_KEY = require('fs').readFileSync('.env','utf8').match(/VITE_SUPABASE_ANON_KEY=(.+)/)[1];
 const APP_URL = 'http://127.0.0.1:5173';
-const ADMIN_URL = 'http://127.0.0.1:4000';
 const PREFS = { viewport: { width: 420, height: 900 }, locale: 'pt-AO' };
 const PREFIX = `e2e-${Date.now().toString(36)}`;
 const DRIVER_EMAIL = `${PREFIX}-driver@zenith-test.ao`;
@@ -43,14 +42,14 @@ async function createAccount(email, password, name, role = 'passenger') {
 }
 
 async function setSession(page, accessToken, refreshToken) {
-  await page.evaluate(({ url, anon, at, rt }) => {
+  await page.evaluate(({ url, at, rt }) => {
     const key = `sb-${url.match(/https?:\/\/([^.]+)/)[1]}-auth-token`;
     localStorage.setItem(key, JSON.stringify({
       access_token: at, refresh_token: rt,
       expires_in: 3600, expires_at: Math.floor(Date.now()/1000) + 3600,
       token_type: 'bearer'
     }));
-  }, { url: SUPABASE_URL, anon: SUPABASE_ANON_KEY, at: accessToken, rt: refreshToken });
+  }, { url: SUPABASE_URL, at: accessToken, rt: refreshToken });
 }
 
 (async () => {

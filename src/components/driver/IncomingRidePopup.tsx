@@ -1,5 +1,5 @@
 import React from 'react';
-import { DbRide } from '../../types';
+import type { DbRide } from '../../types';
 
 interface IncomingRidePopupProps {
   incomingRide: DbRide | null;

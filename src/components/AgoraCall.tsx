@@ -9,10 +9,11 @@
 // =============================================================================
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import AgoraRTC, {
+import type {
   IAgoraRTCClient,
   IMicrophoneAudioTrack,
 } from 'agora-rtc-sdk-ng';
+import AgoraRTC from 'agora-rtc-sdk-ng';
 import { supabase } from '../lib/supabase';
 import { useAppStore } from '../store/useAppStore';
 
@@ -116,7 +117,8 @@ const AgoraCall: React.FC<AgoraCallProps> = ({ corridaId, userId, onEndCall, pee
 
   // Limpar ao desmontar
   useEffect(() => {
-    return () => { void endCallRef.current(false, false); };
+    const endRef = endCallRef;
+    return () => { void endRef.current(false, false); };
   }, [endCallRef]);
 
   const callStateRef = useLatest(callState);
@@ -208,7 +210,7 @@ const AgoraCall: React.FC<AgoraCallProps> = ({ corridaId, userId, onEndCall, pee
         micTrack = await AgoraRTC.createMicrophoneAudioTrack({ encoderConfig: 'speech_low_quality' });
         audioRef.current = micTrack;
       } catch (micErr: any) {
-        throw new Error('Permissão de microfone negada. Autoriza o acesso ao microfone para falar.');
+        throw new Error('Permissão de microfone negada. Autoriza o acesso ao microfone para falar.', { cause: micErr });
       }
 
       // 2. Buscar token seguro da Edge Function com timeout de 8s

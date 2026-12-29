@@ -168,14 +168,15 @@ export const LiveMapTab: React.FC = () => {
       window.requestAnimationFrame(resizeMap);
     });
 
+    const markers = markersRef.current;
     return () => {
       resizeObserver?.disconnect();
       window.removeEventListener('resize', resizeMap);
       window.removeEventListener('zenith:map-resize', resizeMap);
       map.off('error', handleMapError);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      markersRef.current.forEach((marker) => marker.remove());
-      markersRef.current.clear();
+       
+      markers.forEach((marker) => marker.remove());
+      markers.clear();
       mapRef.current = null;
       setMapReady(false);
     };

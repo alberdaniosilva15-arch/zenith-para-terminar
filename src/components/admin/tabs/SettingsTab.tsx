@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   DEFAULT_MODELS_BY_PROVIDER,
   LOCAL_KAZE_URL,
@@ -10,7 +10,6 @@ import {
   getAiModelSettings,
   getDefaultModel,
   getProviderBaseUrl,
-  getStored,
   normalizeProvider,
   setStored,
   type AiModelOption,

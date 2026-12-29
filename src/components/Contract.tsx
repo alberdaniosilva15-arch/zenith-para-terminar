@@ -19,7 +19,7 @@ import AddContractForm from './contract/AddContractForm';
 import EditContractModal, { type DriverOption } from './contract/EditContractModal';
 import ContractDetailModal from './contract/ContractDetailModal';
 import { PERK_THRESHOLD, EMPTY_CONTRACT_FORM, CONTRACT_LABELS, CONTRACT_ICONS } from './contract/ContractUi';
-import type { Contract as ContractRecord, ContractType, KmBonus, ContractFormState, ContractPause } from './contract/ContractUi';
+import type { Contract as ContractRecord, ContractType, KmBonus, ContractFormState } from './contract/ContractUi';
 
 const fmtDate = (v?: string | null) => {
   if (!v) return '—';

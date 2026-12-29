@@ -21,7 +21,7 @@ export default function DriverRecharge({ onClose, onSuccess }: DriverRechargePro
   const [step, setStep] = useState<'select' | 'confirm' | 'code' | 'loading' | 'error'>('select');
   const [selectedPkg, setSelectedPkg] = useState<typeof PACKAGES[number] | null>(null);
   const [rechargeCode, setRechargeCode] = useState('');
-  const [amountPaid, setAmountPaid] = useState('');
+  const [, setAmountPaid] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSelect = useCallback((pkg: typeof PACKAGES[number]) => {

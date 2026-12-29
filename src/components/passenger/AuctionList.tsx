@@ -1,5 +1,5 @@
 import React from 'react';
-import { AuctionState, AuctionDriver } from '../../types';
+import type { AuctionState, AuctionDriver } from '../../types';
 
 interface AuctionListProps {
   auction: AuctionState;

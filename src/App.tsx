@@ -142,7 +142,7 @@ function hasSessionResetRequest(pathname: string, search: string): boolean {
 }
 
 function AuthShellRoutes() {
-  const { dbUser, loading, role, session, signOut } = useAuth();
+  const { dbUser, loading, session, signOut } = useAuth();
   const location = useLocation();
 
   const isRecoveryRoute = hasRecoveryType(location.search, location.hash);
@@ -209,7 +209,7 @@ const trackingScreen = (
 const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <BrowserRouter>
         <ThemePour />
         <Routes>
           <Route path="/track/:token" element={trackingScreen} />

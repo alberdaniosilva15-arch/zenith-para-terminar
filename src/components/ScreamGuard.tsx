@@ -141,7 +141,7 @@ export default function ScreamGuard({
       void enviarSmsNativo({ telefone: emergencyPhone, mensagem });
       setTimeout(() => makeEmergencyCall(emergencyPhone), 2500);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [pendente, userId, rideId, emergencyPhone, driverName, matricula, marcaECor, origem, destino, telefonePassageiro]);
 
   // ── Aviso do falso positivo: grande, no meio, impossível de não ver ───────

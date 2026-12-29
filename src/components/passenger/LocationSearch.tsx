@@ -1,5 +1,5 @@
 import React from 'react';
-import { LocationResult } from '../../types';
+import type { LocationResult } from '../../types';
 
 interface LocationSearchProps {
   selecting: 'pickup' | 'dest';

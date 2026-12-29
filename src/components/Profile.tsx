@@ -148,7 +148,7 @@ const Profile: React.FC<ProfileProps> = ({ dbUser, profile, onSignOut }) => {
         const err = await updateProfile({ avatar_url: publicUrl });
         if (err) showToast(`Erro ao guardar avatar: ${err.message}`, 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Erro ao fazer upload da foto.', 'error');
     } finally {
       setAvatarUploading(false);

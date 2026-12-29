@@ -108,7 +108,7 @@ const RidesHistory: React.FC<RidesHistoryProps> = ({ userId }) => {
           setAiSummary(insight.text);
         }
     });
-  }, [rides.length, role]);
+  }, [rides, role]);
 
   const loadMore = () => {
     const next = page + 1;

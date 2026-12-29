@@ -9,7 +9,7 @@ interface KazeCreditsBadgeProps {
 
 const MAX_CHAT_MESSAGES = 10;
 
-export default function KazeCreditsBadge({ userId, rideId, className = '' }: KazeCreditsBadgeProps) {
+export default function KazeCreditsBadge({ userId, rideId: _rideId, className = '' }: KazeCreditsBadgeProps) {
   const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {

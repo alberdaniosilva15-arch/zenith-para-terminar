@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export function useAutoScroll(ref: React.RefObject<HTMLElement>, speed = 0.5) {
+export function useAutoScroll<T extends HTMLElement>(ref: React.RefObject<T | null>, speed = 0.5) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

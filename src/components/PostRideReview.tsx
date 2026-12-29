@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { geminiService } from '../services/geminiService';
 import { supabase } from '../lib/supabase';
-import { generateAndShareReceipt, RideReceiptData } from '../services/pdfService';
+import type { RideReceiptData } from '../services/pdfService';
+import { generateAndShareReceipt } from '../services/pdfService';
 import type { PostRideState } from '../types';
 
 interface PostRideReviewProps {
@@ -199,7 +200,7 @@ const PostRideReview: React.FC<PostRideReviewProps> = ({ postRide, onSubmit, onD
       };
 
       await generateAndShareReceipt(receiptData, mode);
-    } catch (e) {
+    } catch {
       setPdfError('Erro ao gerar recibo. Tenta novamente.');
     } finally {
       setGeneratingPdf(false);

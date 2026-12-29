@@ -40,24 +40,6 @@ function bufferPush(target, text) {
   return target;
 }
 
-function findBinaryOnPath(name) {
-  const pathEntries = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
-  const extensions = process.platform === 'win32'
-    ? ['', '.exe', '.cmd', '.bat']
-    : [''];
-
-  for (const dir of pathEntries) {
-    for (const ext of extensions) {
-      const candidate = path.join(dir, `${name}${ext}`);
-      if (fs.existsSync(candidate)) {
-        return candidate;
-      }
-    }
-  }
-
-  return null;
-}
-
 function resolveKazeEdgeLaunch() {
   if (process.env.KAZE_EDGE_COMMAND) {
     return {
@@ -139,7 +121,7 @@ function requestJson(method, route, body, timeoutMs = STATUS_TIMEOUT_MS) {
         res.setEncoding('utf8');
         res.on('data', (chunk) => { raw += chunk; });
         res.on('end', () => {
-          let parsed = null;
+          let parsed;
           try {
             parsed = raw ? JSON.parse(raw) : null;
           } catch {

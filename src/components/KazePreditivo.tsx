@@ -229,18 +229,6 @@ const KazePreditivo: React.FC<KazePreditivoProps> = ({ userId, onAccept, onSched
     return topSuggestion.kaze_message;
   }, [topSuggestion]);
 
-  const handleDismiss = useCallback((predictionId: string) => {
-    setSuggestions((current) => current.filter((item) => item.prediction.id !== predictionId));
-    void (async () => {
-      try {
-        await supabase.rpc('bump_ride_prediction_dismissal', { p_prediction_id: predictionId });
-      } catch (err) {
-        console.warn('[KazePreditivo] refresh:', err);
-        // Feedback opcional; ignorar se a migração ainda não estiver aplicada.
-      }
-    })();
-  }, []);
-
   const hasRealData = suggestions.some(s => s.prediction.frequency >= 3);
 
   if (loading || suggestions.length === 0 || !topSuggestion || !hasRealData) {
@@ -259,7 +247,7 @@ const KazePreditivo: React.FC<KazePreditivoProps> = ({ userId, onAccept, onSched
       </div>
 
       <div className="zr-list" style={{ marginTop: '14px' }}>
-        {suggestions.map((suggestion, index) => {
+        {suggestions.map((suggestion) => {
           const destination = getPrimaryAddress(suggestion.prediction.dest_address);
           const origin = getPrimaryAddress(suggestion.prediction.origin_address);
           const displayPrice = suggestion.zone_price?.price_kz ?? suggestion.prediction.avg_price_kz;

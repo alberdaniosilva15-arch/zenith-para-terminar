@@ -1,7 +1,8 @@
 import React, { useCallback, useRef } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { TabType, UserRole } from '../types';
+import type { TabType} from '../types';
+import { UserRole } from '../types';
 import DevQRCode from './DevQRCode';
 import RoleSwitcher from './RoleSwitcher';
 

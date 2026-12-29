@@ -282,11 +282,12 @@ export function useDriverRidesRealtime({
   // ✅ BUG #7 CORRIGIDO: cleanup completo de todos os timers
   useEffect(() => {
     mountedRef.current = true;
+    const timers = timersRef.current;
     return () => {
       mountedRef.current = false;
       // Limpar TODOS os timers de notificações pendentes
-      timersRef.current.forEach((timer) => clearTimeout(timer));
-      timersRef.current.clear();
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
       if (unsubRef1.current) { unsubRef1.current(); unsubRef1.current = null; }
       if (unsubRef2.current) { unsubRef2.current(); unsubRef2.current = null; }
       if (unsubRef3.current) { supabase.removeChannel(unsubRef3.current); unsubRef3.current = null; }

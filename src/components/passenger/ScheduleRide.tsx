@@ -41,7 +41,7 @@ const ScheduleRide: React.FC<ScheduleRideProps> = ({
   // Hora sugerida padrão: 30 minutos a partir de agora
   const defaultSuggestedTime = useMemo(() => {
     if (defaultTime) return defaultTime;
-    const future = new Date(now.getTime() + 30 * 60 * 1000);
+    const future = new Date(new Date().getTime() + 30 * 60 * 1000);
     const h = String(future.getHours()).padStart(2, '0');
     const m = String(future.getMinutes()).padStart(2, '0');
     return `${h}:${m}`;

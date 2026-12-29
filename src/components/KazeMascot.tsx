@@ -11,21 +11,25 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { geminiService, getLocalKazeResponse } from '../services/geminiService';
-import { kazeAppAgent, KazeProposedAction } from '../services/kazeAppAgent';
+import type { KazeProposedAction } from '../services/kazeAppAgent';
+import { kazeAppAgent } from '../services/kazeAppAgent';
 import { kazeSpeak, unlockNativeTTS, setKazeLiveVoiceActive } from '../lib/kazeVoice';
 import { kazeDiag } from '../lib/kazeVoiceDiag';
-import { UserRole, RideStatus, LatLng } from '../types';
+import type { LatLng } from '../types';
+import { UserRole, RideStatus } from '../types';
 import { supabase } from '../lib/supabase';
 import { useAppStore } from '../store/useAppStore';
-import { transcribeAudioWithGemini, AudioTranscribeResult } from '../lib/kazeAudioTranscribe';
+import { transcribeAudioWithGemini } from '../lib/kazeAudioTranscribe';
 import { normalizeAngolanSpeech } from '../lib/angolaSpeechNormalizer';
 import { mapService } from '../services/mapService';
+import type {
+  AudioInputDevice} from '../lib/kazeAudioRecorder';
 import {
   KazeAudioCapture,
-  getAvailableMicrophones,
-  AudioInputDevice,
+  getAvailableMicrophones
 } from '../lib/kazeAudioRecorder';
-import { startKazeLiveSession, KazeLiveSession, KazeAudioStats, primeKazeAudio, disposePrimedKazeAudio } from '../lib/kazeLiveClient';
+import type { KazeLiveSession, KazeAudioStats} from '../lib/kazeLiveClient';
+import { startKazeLiveSession, primeKazeAudio, disposePrimedKazeAudio } from '../lib/kazeLiveClient';
 
 /**
  * AVATAR 3D REMOVIDO DA DEMO (27/09/2026) — decisão do Dánio.
@@ -178,7 +182,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
   //  uma SEGUNDA sessão Live em paralelo com a primeira.
   const [liveConnecting,  setLiveConnecting]  = useState(false);
   const [voiceError,      setVoiceError]      = useState<string | null>(null);
-  const [kazeOnline,      setKazeOnline]      = useState<boolean | null>(true);
+  const [kazeOnline]                          = useState<boolean | null>(true);
   const [voiceEnabled,    setVoiceEnabled]    = useState(true);
   const [isListeningMic,  setIsListeningMic]  = useState(false);
   const [liveVolume,      setLiveVolume]      = useState(0);
@@ -820,7 +824,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
 
     try {
       const rec = await audioCaptureRef.current.stop();
-      const { wavBlob, durationMs, peakVolume, avgVolume, deviceLabel, isTrackMuted } = rec;
+      const { wavBlob, durationMs, peakVolume, avgVolume, deviceLabel } = rec;
       setActiveMicLabel(deviceLabel);
 
       // Se a gravação foi curtíssima e vazia
@@ -1464,7 +1468,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       setLiveConnecting(false);
       arranqueLiveRef.current = false;
     }
-  }, [userId, role, liveGpsAddress, liveGpsCoords, userLocation, rideStatus]);
+  }, [userId, role, liveGpsAddress, liveGpsCoords, userLocation, rideStatus, activeRide?.destination, activeRide?.driverName, activeRide?.origin, activeRide?.priceKz, activeRide?.status, isLive, mode, userAddress, userDistrict, userName]);
 
   /** Sintoniza o motor de voz escolhido. */
   const startVoiceSession = async () => {

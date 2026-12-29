@@ -7,7 +7,8 @@ import FullPageSpinner from '../components/FullPageSpinner';
 import Toast from '../components/Toast';
 import ErrorBoundary from '../components/ErrorBoundary';
 import ScreamGuard from '../components/ScreamGuard';
-import { TabType, UserRole, RideStatus } from '../types';
+import type { TabType} from '../types';
+import { UserRole, RideStatus } from '../types';
 import { mapService } from '../services/mapService';
 
 const PassengerHome = React.lazy(() => import('../components/PassengerHome'));

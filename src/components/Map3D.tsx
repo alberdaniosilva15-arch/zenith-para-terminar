@@ -5,7 +5,7 @@
 // fleet, que usam APIs Mapbox específicas).
 // =============================================================================
 import { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
-import mapboxgl from "mapbox-gl";
+import type mapboxgl from "mapbox-gl";
 import { MapSingleton } from "../lib/mapInstance";
 import "mapbox-gl/dist/mapbox-gl.css";
 import {

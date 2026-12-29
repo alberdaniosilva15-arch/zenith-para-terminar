@@ -40,7 +40,7 @@ async function injectSession(page, url, anonKey, accessToken, refreshToken) {
   await dClient.from('driver_locations').upsert({ driver_id: d.user.id, status: 'available', location: 'POINT(13.2343 -8.8368)' }, { onConflict: 'driver_id' });
   await supabase.auth.signOut();
 
-  const { data: p } = await supabase.auth.signUp({ email: PASS_EMAIL, password: PASSWORD, options: { data: { name: 'Passageiro T' } } });
+  await supabase.auth.signUp({ email: PASS_EMAIL, password: PASSWORD, options: { data: { name: 'Passageiro T' } } });
   await sleep(3000);
   await supabase.auth.signOut();
   console.log('Contas prontas');

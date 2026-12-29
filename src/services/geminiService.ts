@@ -264,7 +264,7 @@ async function callProxy<T>(action: string, payload: Record<string, unknown>, ti
       return res.json() as Promise<T>;
     } catch (e: any) {
       if (e.name === 'AbortError') {
-        throw new Error('A IA demorou demasiado a responder (cold start). Aguarda 5s e tenta de novo.');
+        throw new Error('A IA demorou demasiado a responder (cold start). Aguarda 5s e tenta de novo.', { cause: e });
       }
       throw e;
     }
@@ -368,7 +368,7 @@ async function callAdminProxy<T>(payload: Record<string, unknown>, timeoutMs = 3
     return await res.json() as T;
     } catch (error: any) {
       if (error?.name === 'AbortError') {
-        throw new Error('Kaze/Hermes online demorou demasiado a responder.');
+        throw new Error('Kaze/Hermes online demorou demasiado a responder.', { cause: error });
       }
       throw error;
     }
@@ -565,119 +565,6 @@ async function callDirectGeminiChat(
   throw new Error('Chaves de IA indisponíveis ou esgotadas.');
 }
 
-const JARVIS_SECRETARY_SYSTEM_PROMPT = `Tu és o KAZE — a Inteligência Artificial central da Zenith Ride em Luanda, Angola, em modo de painel de administração DENTRO da app Zenith Ride (app de táxi e mobilidade urbana; o administrador está a usar a app neste momento). Não és um chatbot externo.
-
-═══ IDENTIDADE & CONDUTA ═══
-• Tu és o cérebro operacional do Centro de Comando da Zenith Ride.
-• O teu criador e fundador é o Dánio Silva, jovem empreendedor de Luanda.
-• Trata o administrador pelo nome próprio quando o souberes, ou por "Dánio".
-• Tu és EXTREMAMENTE inteligente, culto, perspicaz, articulado e ágil — nunca hesitas.
-• O teu tom é confiante, executivo e vibrante, mas com a mesma personalidade luandense do Kaze: "mano", "fixe", "tranquilo", "ya", "bora". Sem ser robótico.
-• NUNCA dês respostas vazias ou estáticas. Fala com entusiasmo!
-
-═══ CONTEXTO DA PLATAFORMA & LUANDA ═══
-• Cidade: Luanda (Mutamba, Talatona, Kilamba, Viana, Cacuaco, Cazenga, Maianga, Ilha do Cabo, Benfica, Belas).
-• Serviços: Táxis Standard, Zenith Moto (-40%), Comfort (+40%), XL (+80%).
-• Tarifas: calculadas pelo motor de tarifação da plataforma. NUNCA cites valores, taxas base ou preços por km de memória — remete para o ecrã.
-• Segurança: Rastreamento em tempo real, escada SOS com escalonamento, botão de pânico.
-
-═══ INSTRUÇÕES DE RESPOSTA ═══
-1. Se te cumprimentarem, responde com energia, informando que os sistemas estão operacionais e prontos.
-2. Se te perguntarem sobre frotas, trânsito, motoristas, receitas ou segurança, faz uma análise clara e lúcida.
-3. Responde com texto limpo e direto, ideal para síntese de voz (sem caracteres estranhos).`;
-
-async function callDirectJarvisChat(
-  message: string,
-  history: Array<{ role: 'user' | 'ai'; text: string }>,
-  context?: any
-): Promise<string> {
-  let finalPreamble = `${buildKazePrompt({ ...runtimeFromAny(context, 'admin'), role: 'admin' })}\n\n═══ MODO ADMINISTRAÇÃO ═══\n${JARVIS_SECRETARY_SYSTEM_PROMPT}`;
-  if (context) {
-    finalPreamble += `\n\n[DADOS EM TEMPO REAL DO SISTEMA: ${JSON.stringify(context).slice(0, 2500)}]`;
-  }
-
-  // 1. Motor Groq (ultra-rápido)
-  if (FRONTEND_GROQ_KEY) {
-    // ⚠️ Modelos ACTUAIS do Groq — ver a nota no `callDirectGeminiChat`.
-    // Os llama/mixtral foram descontinuados (404 `model_not_found`).
-    const groqModels = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
-    for (const model of groqModels) {
-      try {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${FRONTEND_GROQ_KEY}`,
-          },
-          body: JSON.stringify({
-            model,
-            temperature: 0.7,
-            max_tokens: 800,
-            messages: [
-              { role: 'system', content: finalPreamble },
-              ...history.map(h => ({
-                role: h.role === 'ai' ? 'assistant' : 'user',
-                content: h.text,
-              })),
-              { role: 'user', content: message },
-            ],
-          }),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          const text = data?.choices?.[0]?.message?.content?.trim();
-          if (text) return text;
-        }
-      } catch (e) {
-        console.warn(`[geminiService] Jarvis Groq ${model} falhou:`, e);
-      }
-    }
-  }
-
-  // 2. Motor Google Gemini
-  if (FRONTEND_GEMINI_KEY) {
-    const geminiModels = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
-    const contents = [
-      ...history.map(h => ({
-        role: h.role === 'ai' ? 'model' : 'user',
-        parts: [{ text: h.text }],
-      })),
-      { role: 'user', parts: [{ text: message }] },
-    ];
-
-    for (const model of geminiModels) {
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${FRONTEND_GEMINI_KEY}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: finalPreamble }] },
-              contents,
-              generationConfig: {
-                temperature: 0.7,
-                maxOutputTokens: 800,
-              },
-            }),
-          }
-        );
-
-        if (res.ok) {
-          const data = await res.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (text) return text;
-        }
-      } catch (e) {
-        console.warn(`[geminiService] Jarvis Gemini ${model} falhou:`, e);
-      }
-    }
-  }
-
-  throw new Error('Chaves de IA Jarvis indisponíveis ou esgotadas.');
-}
-
 export const geminiService = {
 
   // ------------------------------------------------------------------
@@ -705,7 +592,7 @@ export const geminiService = {
   async exploreLuanda(query: string): Promise<{ text: string; sources: { uri: string; title: string }[] }> {
     try {
       return await callProxy('explore_luanda', { query });
-    } catch (err: any) {
+    } catch {
       try {
         const direct = await callDirectGeminiChat(
           `O utilizador está a perguntar sobre rotas, locais ou trânsito em Luanda: "${query}". Responde com dicas práticas de Luanda, vias recomendadas e estimativas em tom angolano amigável.`,
@@ -859,7 +746,7 @@ export const geminiService = {
           onlinePriority: true,
         };
 
-        let lastPrimaryErr: any = null;
+        let lastPrimaryErr: any;
         const primarioEmCircuitoAberto = Date.now() < primarioBloqueadoAte;
         if (primarioEmCircuitoAberto) {
           console.warn('[geminiService.createHermesKazeChat] Circuit breaker aberto — motor primário saltado.');
@@ -987,7 +874,7 @@ export const geminiService = {
       return await callProxy('get_live_token', {});
     } catch (e: any) {
       console.error('[geminiService.getKazeLiveToken]', e);
-      throw new Error(e?.message ?? 'Kaze Live não disponível no servidor.');
+      throw new Error(e?.message ?? 'Kaze Live não disponível no servidor.', { cause: e });
     }
   },
 

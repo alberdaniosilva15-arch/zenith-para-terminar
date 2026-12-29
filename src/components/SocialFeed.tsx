@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { useAuth } from '../contexts/AuthContext';
 import type { Post } from '../types';
 import { UserRole } from '../types';
 
@@ -16,7 +15,6 @@ const TIMER_OPTIONS = [
 const SocialFeed: React.FC<{ userId: string; userName: string; role: UserRole }> = ({
   userId, userName, role,
 }) => {
-  const { profile } = useAuth();
   const [posts,    setPosts]    = useState<Post[]>([]);
   const [newPost,  setNewPost]  = useState('');
   const [zone,     setZone]     = useState('Geral');

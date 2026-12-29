@@ -1,10 +1,13 @@
 // src/services/angolaLocationsService.ts
 // Dynamic loader para angolaLocations.ts — evita carregar 685 KB no bundle inicial
+import type * as AngolaLocations from '../data/angolaLocations';
 import type { DetailedLocationResult } from '../data/angolaLocations';
 
-let _modPromise: Promise<typeof import('../data/angolaLocations')> | null = null;
+type AngolaLocationsModule = typeof AngolaLocations;
 
-export function getAngolaLocationsModule(): Promise<typeof import('../data/angolaLocations')> {
+let _modPromise: Promise<AngolaLocationsModule> | null = null;
+
+export function getAngolaLocationsModule(): Promise<AngolaLocationsModule> {
   if (!_modPromise) {
     _modPromise = import('../data/angolaLocations');
   }

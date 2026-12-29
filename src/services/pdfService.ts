@@ -348,7 +348,7 @@ export async function buildContractPDF(c: ContractData): Promise<string> {
   const doc  = new jsPDF({ unit: 'mm', format: 'a4' });
   const W    = 210;
   const M    = 15;
-  let y      = 0;
+  let y: number;
 
   doc.setFillColor(10, 10, 10);
   doc.rect(0, 0, W, 40, 'F');

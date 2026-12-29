@@ -83,7 +83,7 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({ contract, dri
       }
     })().catch(() => { if (mounted) { setLoadingTrips(false); setLoadingMap(false); } });
     return () => { mounted = false; };
-  }, [contract.id]);
+  }, [contract.id, contract.dest_lat, contract.dest_lng, contract.origin_lat, contract.origin_lng, contract.route_distance_km, contract.route_duration_min, contract.route_polyline]);
 
   const completed = trips.filter((t) => t.status === 'completed');
   const totalSpent = completed.reduce((sum, t) => sum + (Number(t.price_kz) || 0), 0);

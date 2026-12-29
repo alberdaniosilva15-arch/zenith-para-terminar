@@ -311,35 +311,3 @@ export class KazeAudioCapture {
     this.recordedChunks = [];
   }
 }
-
-/**
- * Downsampler linear de áudio
- */
-function downsampleBuffer(
-  buffer: Float32Array,
-  sourceRate: number,
-  targetRate: number
-): Float32Array {
-  if (targetRate >= sourceRate) return buffer;
-  const ratio = sourceRate / targetRate;
-  const newLength = Math.round(buffer.length / ratio);
-  const resultBuffer = new ArrayBuffer(newLength * 4);
-  const result = new Float32Array(resultBuffer);
-  let offsetResult = 0;
-  let offsetBuffer = 0;
-
-  while (offsetResult < result.length) {
-    const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
-    let accum = 0;
-    let count = 0;
-    for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
-      accum += buffer[i] ?? 0;
-      count++;
-    }
-    result[offsetResult] = count > 0 ? accum / count : 0;
-    offsetResult++;
-    offsetBuffer = nextOffsetBuffer;
-  }
-
-  return result;
-}

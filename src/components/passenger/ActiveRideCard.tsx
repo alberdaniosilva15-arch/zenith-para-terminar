@@ -9,7 +9,8 @@
 // =============================================================================
 
 import React, { Suspense, useState } from 'react';
-import { RideState, RideStatus } from '../../types';
+import type { RideState} from '../../types';
+import { RideStatus } from '../../types';
 import RideChat from '../RideChat';
 import { LiveShareButton } from './LiveShareButton';
 import { SafetyCheckPrompt } from './SafetyCheckPrompt';

@@ -45,14 +45,6 @@ interface RideRequestFormProps {
 }
 
 const MOTO_INSURANCE_PRICE = 50;
-const MOTO_SAFETY_WARNING = `Por favor, certifica-te de que:
-
-- Tens capacete disponivel (obrigatorio por lei)
-- A zona de partida e chegada e segura
-- Evita distancias superiores a 20 km
-
-A Zenith recomenda moto-taxi apenas em percursos urbanos conhecidos.`;
-
 const RideRequestForm: React.FC<RideRequestFormProps> = ({
   rideStatus,
   fareData,
@@ -462,26 +454,5 @@ const RideRequestForm: React.FC<RideRequestFormProps> = ({
     </section>
   );
 };
-
-function MetricBlock({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone?: string;
-}) {
-  return (
-    <div>
-      <p className="text-[9px] font-bold uppercase tracking-wider" style={{ color: 'rgba(241, 241, 241, 0.4)' }}>
-        {label}
-      </p>
-      <p className="text-xs font-black text-white" style={tone ? { color: tone } : undefined}>
-        {value}
-      </p>
-    </div>
-  );
-}
 
 export default RideRequestForm;

@@ -9,7 +9,8 @@
     ],
     "types": [
       "vite/client",
-      "google.maps"
+      "google.maps",
+      "geojson"
     ],
     "module": "ESNext",
     "skipLibCheck": true,

@@ -21,11 +21,8 @@ import { useNavigate } from 'react-router-dom';
 import RideTalk from './RideTalk';
 import AvailableRidesList from './AvailableRidesList';
 import DriverActiveCard from './DriverActiveCard';
-import PanicButton from './PanicButton';
-import NightSafetyBanner from './NightSafetyBanner';
 import { geminiService } from '../services/geminiService';
 import { rideService } from '../services/rideService';
-import { mapService } from '../services/mapService';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useIdleMount } from '../hooks/useIdleMount';
@@ -36,15 +33,9 @@ import { useDriverHeatmap } from '../hooks/useDriverHeatmap';
 import { useDriverNavRoute } from '../hooks/useDriverNavRoute';
 import DriverMapSection from './driver/DriverMapSection';
 import DriverModals from './driver/DriverModals';
-import DriverCopilot from './driver/DriverCopilot';
-import DocExpiryBanner from './driver/DocExpiryBanner';
-import DriverTierCard from './driver/DriverTierCard';
-import FatigueAlert from './driver/FatigueAlert';
-import MinIncomeGuard from './driver/MinIncomeGuard';
 import type { RideState, FleetDriverAgreementRecord } from '../types';
 import { RideStatus, UserRole } from '../types';
 import { useToastStore } from '../store/useAppStore';
-import type { DbRide, LatLng } from '../types';
 
 interface DriverHomeProps {
   ride:            RideState;
@@ -74,11 +65,11 @@ const DriverHome: React.FC<DriverHomeProps> = ({
     dailyEstimateKz: number; bestZones: string[]; tips: string;
   } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [idleMinutes, setIdleMinutes] = useState(0);
+  const [, setIdleMinutes] = useState(0);
   const [onlineSince, setOnlineSince] = useState<string | null>(null);
-  const [clockTick, setClockTick] = useState(() => Date.now());
-  const [silentPanicSignal, setSilentPanicSignal] = useState(0);
-  const [suspiciousPassenger, setSuspiciousPassenger] = useState<{ message: string; severity: 'soft' | 'high' } | null>(null);
+  const [, setClockTick] = useState(() => Date.now());
+  const [, setSilentPanicSignal] = useState(0);
+  const [, setSuspiciousPassenger] = useState<{ message: string; severity: 'soft' | 'high' } | null>(null);
 
   // Crédito operacional do motorista
   const [driverWallet, setDriverWallet] = useState<{
@@ -132,7 +123,6 @@ const DriverHome: React.FC<DriverHomeProps> = ({
   });
 
   const shouldMountMap = useIdleMount(true);
-  const onlineHours = onlineSince ? (clockTick - new Date(onlineSince).getTime()) / 3_600_000 : 0;
   const hasActiveRide = Boolean(
     ride.rideId &&
     ride.status &&
@@ -769,10 +759,11 @@ export function useAutoMarkNotificationsRead(
 
   useEffect(() => {
     mountedRef.current = true;
+    const timers = timersRef.current;
     return () => {
       mountedRef.current = false;
-      timersRef.current.forEach((timer) => clearTimeout(timer));
-      timersRef.current.clear();
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
     };
   }, []);
 

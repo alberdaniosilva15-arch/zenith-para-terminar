@@ -740,7 +740,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.clearTimeout(watchdog);
       subscription.unsubscribe();
     };
-  }, [loadUserData, syncSessionBoundary, clearSyncedUserState]);
+  }, [loadUserData, syncSessionBoundary, clearSyncedUserState, setUser]);
 
   // ------------------------------------------------------------------
   // SIGN IN

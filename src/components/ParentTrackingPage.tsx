@@ -207,7 +207,7 @@ export default function ParentTrackingPage() {
         });
       }
     }).catch((err) => console.warn('[ParentTrackingPage] route draw failed:', err));
-  }, [ride?.driverLocation?.lat, ride?.driverLocation?.lng, ride?.destination]);
+  }, [ride?.driverLocation, ride?.destination]);
 
   const handleMapReady = (map: mapboxgl.Map) => {
     mapInstanceRef.current = map;

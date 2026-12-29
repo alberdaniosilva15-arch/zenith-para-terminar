@@ -3,7 +3,7 @@
 // Design: Vantablack & Gold · Supabase Auth real
 // =============================================================================
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { UserRole } from '../types';
@@ -34,7 +34,7 @@ function buildAuthRedirectUrl(): string {
 }
 
 const Login: React.FC = () => {
-  const { signIn, signUp, signInWithGoogle, signInAsLocalGuest } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
   const { theme, toggle: toggleTema, isTransitioning } = useTheme();
 
   const [screen, setScreen] = useState<Screen>(() => (
@@ -320,28 +320,6 @@ const Login: React.FC = () => {
       setLoading(false);
     }
   };
-
-  const handleSubmit = async () => {
-    if (screen === 'forgot') {
-      return handleForgotPassword();
-    }
-
-    if (screen === 'reset') {
-      return handleResetPassword();
-    }
-
-    if (screen === 'signin') {
-      if (isPasswordAuthRole) {
-        return handleSignIn();
-      }
-
-      return handleSendMagicLink();
-    }
-
-    return handleSignUp();
-  };
-
-
 
   const GOOGLE_ICON = (
     <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

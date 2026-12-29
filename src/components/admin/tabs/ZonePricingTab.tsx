@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../../../lib/supabase';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -252,7 +252,7 @@ export const ZonePricingTab: React.FC = () => {
 
   useEffect(() => {
     void lerZonas();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const editarZona = (id: string, campo: keyof CamposZona, valor: number | boolean) => {
@@ -385,8 +385,8 @@ export const ZonePricingTab: React.FC = () => {
   const rawS = 1 + alphaVal * (pDemand / Math.max(pSupply, 1));
   const S = Math.min(rawS, precos.surge_max);
 
-  let fare = 0;
-  let formulaText = '';
+  let fare: number;
+  let formulaText: string;
   
   if (mode === 'basic') {
     fare = pBase + (pDist * pRd) + (pTime * pRt) * S + pFees;

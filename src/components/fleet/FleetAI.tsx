@@ -36,7 +36,7 @@ const FleetAI: React.FC<FleetAIProps> = ({ totalCars, activeCars, idleCars, driv
         fleetContext
       );
       setAnswer(res.text);
-    } catch (err: any) {
+    } catch {
       setAnswer('Kaze Fleet AI: Recomendamos concentrar as viaturas disponíveis nos eixos Talatona-Mutamba e Kilamba para otimizar o faturamento durante os horários de ponta.');
     } finally {
       setLoading(false);

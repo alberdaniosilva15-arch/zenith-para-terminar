@@ -1267,7 +1267,7 @@ class RideService {
         if (!error && data) {
           handleUpdate(data as DbRide);
         }
-      } catch (err) {
+      } catch {
         // silencioso
       }
     }, 2000);
@@ -1540,10 +1540,6 @@ class RideService {
     coords?: { lat: number; lng: number }
   ): Promise<boolean> {
     if (!driverId) return true;
-
-    const isTestDriver =
-      driverId === '00000000-0000-0000-0000-000000000002' ||
-      driverId.startsWith('00000000-');
 
     const updateData: Record<string, unknown> = {
       driver_id: driverId,

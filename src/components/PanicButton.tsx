@@ -36,7 +36,7 @@ export default function PanicButton({
   emergencyPhone,
   driverName,
   counterpartyName,
-  counterpartyLabel = 'Motorista',
+  counterpartyLabel: _counterpartyLabel = 'Motorista',
   silentSignal,
   matricula,
   marcaECor,
@@ -70,11 +70,12 @@ export default function PanicButton({
   const resolvedCounterparty = counterpartyName ?? driverName;
 
   useEffect(() => {
+    const ligarTimer = ligarTimerRef;
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       if (confirmResetRef.current) clearTimeout(confirmResetRef.current);
       if (silentFeedbackResetRef.current) clearTimeout(silentFeedbackResetRef.current);
-      if (ligarTimerRef.current) clearTimeout(ligarTimerRef.current);
+      if (ligarTimer.current) clearTimeout(ligarTimer.current);
       if (mediaRef.current?.state === 'recording') mediaRef.current.stop();
     };
   }, []);
@@ -92,7 +93,7 @@ export default function PanicButton({
     }
     lastSilentSignalRef.current = silentSignal;
     void triggerPanicRef.current(true, 'escada_corrida');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [silentSignal, rideId, emergencyPhone, resolvedCounterparty]);
 
   // Contagem até a chamada sair, com hipótese de travar.

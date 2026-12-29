@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
+ 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import KazeOrb from './admin/KazeOrb';
 import ErrorBoundary from './ErrorBoundary';
@@ -189,6 +189,7 @@ export default function KazePanel() {
   const [draftText, setDraftText] = useState('');
 
   const chatRef = useRef<KazeChat | null>(null);
+  const startRecognitionRef = useRef<() => boolean>(() => false);
   const recognitionRef = useRef<MediaRecorder | null>(null);
   const nativeSpeechRef = useRef<any>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -351,7 +352,7 @@ export default function KazePanel() {
         if (!recognitionRunningRef.current) {
           setTimeout(() => {
             if (sessionActiveRef.current && !recognitionRunningRef.current && !processingRef.current) {
-              startRecognition();
+              startRecognitionRef.current();
             }
           }, 300);
         }
@@ -359,7 +360,6 @@ export default function KazePanel() {
         setVoiceState('standby');
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const sendTranscriptToHermes = useCallback(async (transcript: string) => {
@@ -392,7 +392,7 @@ export default function KazePanel() {
           if (sessionActiveRef.current) {
             setVoiceState('listening');
             setTimeout(() => {
-              if (!recognitionRunningRef.current) startRecognition();
+              if (!recognitionRunningRef.current) startRecognitionRef.current();
             }, 800);
           } else {
             setVoiceState('standby');
@@ -594,7 +594,11 @@ export default function KazePanel() {
       }
       return false;
     }
-  }, [sendTranscriptToHermes, stopRecognition]);
+  }, [sendTranscriptToHermes, stopRecognition, speakAndResume]);
+
+  useEffect(() => {
+    startRecognitionRef.current = startRecognition;
+  }, [startRecognition]);
 
   const startAudioAnalyser = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) {

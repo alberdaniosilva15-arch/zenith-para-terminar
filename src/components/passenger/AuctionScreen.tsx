@@ -27,13 +27,6 @@ interface AuctionScreenProps {
   onConfirmDriver: () => Promise<void>;
 }
 
-const RouteRow: React.FC<{ dot: string; value: string }> = ({ dot, value }) => (
-  <div className="flex items-center gap-3">
-    <div className={`w-2 h-2 rounded-full ${dot} shrink-0`} />
-    <p className="text-xs font-black text-on-surface-variant truncate">{value}</p>
-  </div>
-);
-
 const AuctionScreen: React.FC<AuctionScreenProps> = ({
   pickupName, destName, routeInfo, zonePrice, zoneNames,
   ride, auction, loadingRide,

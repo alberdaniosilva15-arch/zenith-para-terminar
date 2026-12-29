@@ -89,7 +89,7 @@ export default function RoleSwitcher({ compact = false }: RoleSwitcherProps) {
     return () => {
       active = false;
     };
-  }, [dbUser?.id, role]);
+  }, [dbUser?.id, dbUser?.email, role]);
 
   const currentRole = useMemo(() => {
     if (role === UserRole.FLEET_OWNER) return UserRole.FLEET_OWNER;

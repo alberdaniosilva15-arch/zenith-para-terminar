@@ -48,7 +48,7 @@ export class ReferralService {
       }
 
       return { code, error: null };
-    } catch (e) {
+    } catch {
       return { code: null, error: { code: 'unknown', message: 'Erro desconhecido ao obter referral.' } };
     }
   }
@@ -99,7 +99,7 @@ export class ReferralService {
 
       return { success: true, message: 'Bónus de indicação registado! Completa a primeira corrida para receberes 500 Kz.' };
 
-    } catch (e) {
+    } catch {
       return { success: false, message: 'Erro inesperado.' };
     }
   }

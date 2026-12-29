@@ -47,7 +47,7 @@ interface UseRideReturn {
 }
 
 export function useRide(): UseRideReturn {
-  const { dbUser, role, profile } = useAuth();
+  const { dbUser, profile } = useAuth();
 
   // Zustand store
   const { setRide, resetRide, setAuction, resetAuction, setPostRide, resetPostRide, showToast } = useAppStore();
@@ -398,7 +398,7 @@ export function useRide(): UseRideReturn {
         (coords) => setRide({ carLocation: coords })
       );
     }
-  }, [clearRideDetails, setRide, resetRide, dbUser?.id]);
+  }, [clearRideDetails, setRide, resetRide, dbUser?.id, resolveDriverConfirmed]);
 
   // ── startAuction ─────────────────────────────────────────────────────────
   const startAuction = useCallback(async (pickupCoords: LatLng) => {
@@ -411,7 +411,7 @@ export function useRide(): UseRideReturn {
       }
       setAuction({ loading: false, drivers, selectedDriver: null, error: null });
       setRide({ status: RideStatus.BROWSING });
-    } catch (err) {
+    } catch {
       setAuction({ loading: false, drivers: [], selectedDriver: null, error: 'Erro ao buscar motoristas. Verifica a ligação.' });
       showToast('Erro ao buscar motoristas. Verifica a ligação.', 'error');
     }

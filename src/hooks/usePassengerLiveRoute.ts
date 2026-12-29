@@ -29,6 +29,7 @@ export function usePassengerLiveRoute({ ride, isVisible = true }: UsePassengerLi
   const currentRouteCoordsRef = useRef<[number, number][]>([]);
   const lastRecalcTimeRef = useRef<number>(0);
   const [approachEtaMin, setApproachEtaMin] = useState<number | null>(null);
+  const carHeading = (ride.carLocation as { heading?: number } | null | undefined)?.heading;
 
   useEffect(() => {
     if (!isVisible) return;
@@ -63,7 +64,7 @@ export function usePassengerLiveRoute({ ride, isVisible = true }: UsePassengerLi
     // 1. Atualizar ou posicionar o marcador do motorista no mapa com rotação real
     if (ride.carLocation && Number.isFinite(ride.carLocation.lng) && Number.isFinite(ride.carLocation.lat)) {
       const [lng, lat] = [ride.carLocation.lng, ride.carLocation.lat];
-      const heading = (ride.carLocation as any).heading ?? 0;
+      const heading = carHeading ?? 0;
 
       if (!driverMarkerRef.current) {
         const markerEl = createDriverMarkerElement(heading);
@@ -138,11 +139,14 @@ export function usePassengerLiveRoute({ ride, isVisible = true }: UsePassengerLi
     ride.status,
     ride.carLocation?.lat,
     ride.carLocation?.lng,
-    (ride.carLocation as any)?.heading,
+    carHeading,
+    ride.carLocation,
     ride.pickupCoords?.lat,
     ride.pickupCoords?.lng,
+    ride.pickupCoords,
     ride.destCoords?.lat,
     ride.destCoords?.lng,
+    ride.destCoords,
   ]);
 
   return { approachEtaMin };

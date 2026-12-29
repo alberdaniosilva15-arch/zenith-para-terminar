@@ -137,12 +137,12 @@ export function startScreamDetection(
     recognition.onend = () => {
       if (active) {
         setTimeout(() => {
-          try { recognition.start(); } catch (e) { /* ignorado */ }
+          try { recognition.start(); } catch { /* ignorado */ }
         }, 1000);
       }
     };
 
-    try { recognition.start(); } catch (e) { /* reconhecimento indisponível */ }
+    try { recognition.start(); } catch { /* reconhecimento indisponível */ }
   };
 
   // A amplitude é LOCAL — nada sai do telemóvel. Fica sempre armada.

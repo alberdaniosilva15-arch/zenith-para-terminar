@@ -10,7 +10,6 @@ import { getCurrentPosition, watchPosition } from '../services/gpsService';
 import { getRoute } from '../services/mapboxRoutingService';
 import { drawRoute, clearRoute } from '../map/mapRoutingLayer';
 import { mapService } from '../services/mapService';
-import { prefetchAngolaLocations } from '../services/angolaLocationsService';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN;
 
@@ -71,7 +70,7 @@ export function LocationSearchPanel({ mapRef, onRideRequest }: Props) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
 
-  const [selectedDest, setSelectedDest] = useState<SearchResult | null>(null);
+  const [, setSelectedDest] = useState<SearchResult | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeInfo, setRouteInfo] = useState<{
     distanceKm: number;
@@ -150,7 +149,7 @@ export function LocationSearchPanel({ mapRef, onRideRequest }: Props) {
       });
 
     return () => { stopWatch?.(); };
-  }, []);
+  }, [mapRef]);
 
   // ── Search autocomplete com Mapbox Search Box API + Base Local Lazy ─────────
   const searchPlaces = useCallback(

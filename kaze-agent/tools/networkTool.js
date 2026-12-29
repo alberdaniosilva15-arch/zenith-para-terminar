@@ -1,9 +1,6 @@
 // APENAS usado pelo Local Agent para webhooks/callbacks internos.
 // Chamadas a APIs externas → Edge Function.
 
-const path = require('path');
-const fs = require('fs');
-
 function hostnameFromUrl(value) {
   try {
     return new URL(value).hostname;

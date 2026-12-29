@@ -868,7 +868,7 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
         }
 
         // 4. Rota via Mapbox Directions com fallback rápido (máximo 2s)
-        let route = { distanceKm: 8, durationMin: 20 };
+        let route: { distanceKm: number; durationMin: number };
         try {
           const routePromise = mapService.getRouteDistance(originCoords, destCoords);
           const routeTimeout = new Promise<any>(res => setTimeout(() => res(null), 2000));

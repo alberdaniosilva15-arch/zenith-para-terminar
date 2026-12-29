@@ -101,48 +101,6 @@ const TOOL_ARGUMENT_BUILDERS = {
   'kazeEdge.execute': (args) => [args.task, args.skill, args.dryRun, args.context || {}],
 };
 
-function tokenizeForMatching(text) {
-  return String(text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .split(/\s+/)
-    .filter((token) => token.length >= 3);
-}
-
-function summarizeKazeEdgeSkills(command, kazeEdgeSkills) {
-  const safeSkills = Array.isArray(kazeEdgeSkills) ? kazeEdgeSkills : [];
-  const queryTokens = tokenizeForMatching(command);
-
-  const rankedSkills = safeSkills
-    .map((skill) => {
-      const haystack = tokenizeForMatching(`${skill.name} ${skill.category} ${skill.source}`);
-      const overlap = queryTokens.filter((token) => haystack.some((entry) => entry.includes(token) || token.includes(entry)));
-      const boost = /(agent|agente|browser|github|vercel|openai|docs|skill|plugin|workflow|automation|deploy|chat)/i.test(
-        `${skill.name} ${skill.category}`,
-      )
-        ? 1
-        : 0;
-
-      return {
-        ...skill,
-        score: overlap.length * 4 + boost,
-      };
-    })
-    .sort((left, right) => right.score - left.score);
-
-  const relevant = rankedSkills.filter((skill) => skill.score > 0).slice(0, 10);
-  const categories = [...new Set(safeSkills.map((skill) => skill.category).filter(Boolean))];
-
-  return {
-    total: safeSkills.length,
-    categories,
-    relevant,
-    strongMatch: relevant[0]?.score >= 4,
-  };
-}
-
 function validateToolCall(call) {
   if (!call || typeof call.tool !== 'string' || typeof call.args !== 'object' || !call.args) {
     return { valid: false, reason: 'Estrutura de tool call inválida' };
@@ -555,7 +513,7 @@ async function callLLM({ systemPrompt, command, apiKeys, modelPreferences }) {
   throw new Error(errors.join(' | ') || 'Falha ao contactar o modelo');
 }
 
-function heuristicRouteFallback(command, kazeEdgeContext = { strongMatch: false }) {
+function heuristicRouteFallback(command, _kazeEdgeContext = { strongMatch: false }) {
   const normalized = command.toLowerCase();
 
   if (/(github|research|pesquisa|documenta|documentação|pull request|issue|repo)/i.test(normalized)) {

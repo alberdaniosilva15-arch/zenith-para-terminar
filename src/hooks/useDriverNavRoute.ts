@@ -113,6 +113,10 @@ export function useDriverNavRoute({
     ride.pickupCoords?.lng,
     ride.destCoords?.lat,
     ride.destCoords?.lng,
+    ride.carLocation,
+    ride.destCoords,
+    ride.pickupCoords,
+    driverCoordsRef,
   ]);
 
   return { navEtaMin };

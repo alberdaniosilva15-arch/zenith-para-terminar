@@ -110,7 +110,6 @@ function main() {
   const bruto = readFileSync(ORIGEM);
   const { versao, chunks } = leChunks(bruto);
   const TEXTO = 0x4e4f534a;
-  const BIN = 0x004e4942;
   const json = JSON.parse(chunks[TEXTO].toString('utf-8'));
 
   console.log('');

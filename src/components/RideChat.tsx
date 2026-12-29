@@ -63,14 +63,6 @@ export default function RideChat({
   // servidor, ficando o utilizador sem perceber porquê. Falhar fechado.
   const senderId = session?.user?.id ?? null;
 
-  useEffect(() => {
-    openRef.current = open;
-    if (open) {
-      setUnread(0);
-      void fetchMessages();
-    }
-  }, [open]);
-
   const fetchMessages = useCallback(async (onlyIncremental = false) => {
     if (!rideId) return;
     try {
@@ -115,6 +107,14 @@ export default function RideChat({
       console.warn('[RideChat] Erro ao carregar mensagens:', err);
     }
   }, [rideId]);
+
+  useEffect(() => {
+    openRef.current = open;
+    if (open) {
+      setUnread(0);
+      void fetchMessages();
+    }
+  }, [open, fetchMessages]);
 
   useEffect(() => {
     if (!rideId) return;

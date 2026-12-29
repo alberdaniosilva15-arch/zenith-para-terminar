@@ -4,9 +4,8 @@
 @import './styles/zenith-design.css';
 @import './styles/zenith-light.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.js";
 
 @layer base {
   html { color-scheme: dark; }

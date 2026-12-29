@@ -62,9 +62,6 @@ let liveVoiceAtivo = false;
 
 // ─── Singleton State ─────────────────────────────────────────────────────────
 
-let cachedVoice: SpeechSynthesisVoice | null = null;
-let voicesLoaded = false;
-let audioUnlocked = false;
 
 // ─── Voice Options (mantém compatibilidade com importações existentes) ───────
 
@@ -142,7 +139,6 @@ export function unlockNativeTTS(): void {
     unlock.connect(ctx.destination);
     unlock.start(0);
 
-    audioUnlocked = true;
     lsSet(VOICE_READY_KEY, '1');
   } catch {
     // Ignorar se o browser recusar
@@ -229,48 +225,6 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
  * Se houver uma voz gravada em cache, utiliza-a.
  * Caso contrário, escolhe a melhor voz portuguesa (ou a default do sistema se nenhuma pt existir).
  */
-async function resolveBestVoice(): Promise<SpeechSynthesisVoice | null> {
-  if (cachedVoice && voicesLoaded) return cachedVoice;
-
-  const voices = await waitForVoices();
-  if (voices.length > 0) {
-    voicesLoaded = true;
-  }
-
-  if (voices.length === 0) return null;
-
-  // 1) Verificar voz guardada no localStorage
-  const savedUri = ls(VOICE_CACHE_KEY);
-  if (savedUri) {
-    const match = voices.find((v) => v.voiceURI === savedUri);
-    if (match) {
-      cachedVoice = match;
-      return match;
-    }
-  }
-
-  // 2) Procurar a melhor voz por pontuação
-  const ranked = [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a));
-
-  // Priorizar qualquer voz que tenha idioma ou nome português
-  const ptVoice = ranked.find((v) => {
-    const l = (v.lang || '').toLowerCase();
-    const n = (v.name || '').toLowerCase();
-    return l.startsWith('pt') || n.includes('portuguese') || n.includes('português');
-  });
-
-  const best = ptVoice || ranked.find((v) => v.default) || ranked[0] || null;
-
-  if (best) {
-    cachedVoice = best;
-    lsSet(VOICE_CACHE_KEY, best.voiceURI);
-    lsSet(VOICE_READY_KEY, '1');
-    console.log(`[KAZE NativeTTS] Voz selecionada: "${best.name}" (${best.lang})`);
-  }
-
-  return best;
-}
-
 // ─── Limpeza de Texto para Fala ──────────────────────────────────────────────
 
 function cleanTextForSpeech(raw: string, maxLen = 600): string {
@@ -606,8 +560,6 @@ export async function getAvailablePortugueseVoices(): Promise<SpeechSynthesisVoi
 export function setNativeVoice(voiceURI: string): void {
   lsSet(VOICE_CACHE_KEY, voiceURI);
   lsSet(VOICE_READY_KEY, '1');
-  cachedVoice = null;
-  voicesLoaded = false;
 }
 
 /**

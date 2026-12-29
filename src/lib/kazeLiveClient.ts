@@ -49,7 +49,7 @@
 // por uma funcionalidade que a maioria das sessões nunca abre.
 import type { FunctionDeclaration, ToolListUnion, Type as GeminiSchemaType } from '@google/genai';
 import { geminiService } from '../services/geminiService';
-import { KAZE_APP_TOOLS, buildKazePrompt, toolsForRole, type KazeRideInfo, type KazeRole } from '../services/kazePrompt';
+import { buildKazePrompt, toolsForRole, type KazeRideInfo, type KazeRole } from '../services/kazePrompt';
 import type { LatLng } from '../types';
 import { kazeDiag, kazeDiagContadores, kazeDiagFontes, kazeDiagNovoSessionId } from './kazeVoiceDiag';
 
@@ -542,7 +542,7 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
     void inputCtx.close().catch(() => {});
     void outputCtx.close().catch(() => {});
     const msg = err instanceof Error ? err.message : 'Serviço de voz indisponível.';
-    throw new Error(`Não foi possível iniciar a voz do Kaze. ${msg}`);
+    throw new Error(`Não foi possível iniciar a voz do Kaze. ${msg}`, { cause: err });
   }
 
   // ── 3. Estado da sessão ───────────────────────────────────────────────────
@@ -1056,7 +1056,7 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
     const msg = err instanceof Error && err.name === 'NotAllowedError'
       ? 'Permissão de microfone negada. Autoriza o acesso para falar com o Kaze.'
       : 'Não foi possível aceder ao microfone.';
-    throw new Error(msg);
+    throw new Error(msg, { cause: err });
   }
 
   // ── 6. Controlo exposto ao chamador ───────────────────────────────────────

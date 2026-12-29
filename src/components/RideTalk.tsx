@@ -47,21 +47,7 @@ const TYPE_COLORS: Record<string, string> = {
   event:  'zr-chip--gold',
 };
 
-// Converte row do Supabase para TalkMessage
-function rowToMsg(p: any): TalkMessage {
-  return {
-    id:            p.id,
-    senderName:    p.profiles?.name ?? 'Utilizador',
-    senderRole:    UserRole.DRIVER,
-    text:          p.content,
-    zone:          p.location ?? 'Geral',
-    timestamp:     new Date(p.created_at).getTime(),
-    type:          p.post_type ?? 'status',
-    confirmations: p.likes ?? 0,
-  };
-}
-
-const RideTalk: React.FC<{ zone: string; role: UserRole }> = ({ zone, role }) => {
+const RideTalk: React.FC<{ zone: string; role: UserRole }> = ({ zone }) => {
   const { profile } = useAuth();
   const showToast = useAppStore((s) => s.showToast);
   const [activeCat,   setActiveCat]   = useState<Category>('all');

@@ -1,5 +1,4 @@
 import { LOCAL_KAZE_URL, getAiModelSettings } from './aiModelSettings';
-import { normalizeAngolanSpeech } from './angolaSpeechNormalizer';
 
 type CaptureOptions = {
   maxMs?: number;
@@ -125,40 +124,6 @@ async function transcribeAudioBlob(blob: Blob) {
   return String(data.text).trim();
 }
 
-function webSpeechTranscribe(timeoutMs: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      reject(new Error('Web Speech API nao disponivel neste browser.'));
-      return;
-    }
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'pt-PT';
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 3;
-
-    const timer = window.setTimeout(() => {
-      recognition.stop();
-      reject(new Error('Tempo de escuta expirou.'));
-    }, timeoutMs);
-
-    recognition.onresult = (event: any) => {
-      window.clearTimeout(timer);
-      const transcript = event.results?.[0]?.[0]?.transcript || '';
-      resolve(normalizeAngolanSpeech(transcript.trim()));
-    };
-    recognition.onerror = (event: any) => {
-      window.clearTimeout(timer);
-      reject(new Error(`Web Speech erro: ${event.error}`));
-    };
-    recognition.onend = () => {
-      window.clearTimeout(timer);
-    };
-    recognition.start();
-  });
-}
-
 function describeError(error: unknown) {
   if (error instanceof DOMException) return `${error.name}: ${error.message}`;
   if (error instanceof Error) return error.message;
@@ -172,30 +137,6 @@ function isBrowserPermissionError(error: unknown) {
     || message.includes('permiss')
     || message.includes('denied')
     || message.includes('not allowed');
-}
-
-async function listenWithWindowsFallback(timeoutMs: number) {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), Math.max(5000, timeoutMs + 4000));
-
-  let res: Response;
-  try {
-    res = await fetch(`${LOCAL_KAZE_URL}/listen`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ timeoutMs }),
-      signal: controller.signal,
-    });
-  } finally {
-    window.clearTimeout(timeout);
-  }
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.text) {
-    throw new Error(data?.error || `Escuta local falhou (${res.status})`);
-  }
-
-  return String(data.text).trim();
 }
 
 function chooseRecorderMimeType() {
@@ -303,7 +244,8 @@ export async function captureKazeSpeech(options: CaptureOptions = {}) {
   } catch (browserError) {
     if (isBrowserPermissionError(browserError)) {
       throw new Error(
-        'Microfone bloqueado pelo browser. Clica no ícone do cadeado na barra de endereço e permite o microfone.'
+        'Microfone bloqueado pelo browser. Clica no ícone do cadeado na barra de endereço e permite o microfone.',
+        { cause: browserError }
       );
     }
     
@@ -315,7 +257,8 @@ export async function captureKazeSpeech(options: CaptureOptions = {}) {
     // Dar mensagem clara
     console.warn('[KAZE Audio] Captura falhou:', describeError(browserError));
     throw new Error(
-      `Não consegui ouvir: ${describeError(browserError)}. Verifica se o microfone está ligado e permitido.`
+      `Não consegui ouvir: ${describeError(browserError)}. Verifica se o microfone está ligado e permitido.`,
+      { cause: browserError }
     );
   }
 }

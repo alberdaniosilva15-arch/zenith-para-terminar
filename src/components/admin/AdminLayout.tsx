@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface AdminLayoutProps {
@@ -11,7 +10,6 @@ interface AdminLayoutProps {
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, activeTab, onTabChange }) => {
   const { signOut } = useAuth();
 
-  const [showMobilizeModal, setShowMobilizeModal] = React.useState(false);
   const [showNotifications, setShowNotifications] = React.useState(false);
 
   const tabs = [

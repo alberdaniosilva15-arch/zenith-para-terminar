@@ -57,7 +57,6 @@ export default function KazeOrb({
   systemStatus,
 }: KazeOrbProps) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const freqCanvasRef = useRef<HTMLCanvasElement>(null);
   const propsRef = useRef({ isListening, isSpeaking, volume, audioStats });
   const [fpsValue, setFpsValue] = useState(0);
   const [coords, setCoords] = useState({ lat: '-8.8368', lon: '13.2343' });
@@ -214,7 +213,7 @@ export default function KazeOrb({
       renderer.setSize(width, height, false);
     };
 
-    const drawFreq = (bins: number[]) => {
+    const drawFreq = (_bins: number[]) => {
       // Disabled frequency canvas to prevent visual obstruction
     };
 
