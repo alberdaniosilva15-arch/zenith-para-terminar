@@ -917,8 +917,13 @@ class RideService {
       }
 
       if (status === RideStatus.COMPLETED && updatedRide.passenger_id) {
-        const distKm = (updatedRide as unknown as { route_distance_km?: number }).route_distance_km ?? updatedRide.distance_km ?? 0;
-        if (distKm > 0) this._updateKmPerk(updatedRide.passenger_id, distKm).catch(console.error);
+        try {
+          const { error: perkErr } = await supabase.rpc('apply_ride_km_perk', { p_ride_id: updatedRide.id });
+          if (perkErr) console.warn('[rideService.applyRideKmPerk]', perkErr.message);
+        } catch (e) {
+          console.error('[rideService.applyRideKmPerk]', e);
+          logError('rideService.applyRideKmPerk', e);
+        }
 
         try { await supabase.rpc('recharge_chat_quota', { amount: 10 }); } catch (e) { console.error('[rideService.rechargeChatQuota]', e); logError('rideService.rechargeChatQuota', e); }
       }
@@ -927,25 +932,6 @@ class RideService {
     } catch (err) {
       console.error('[rideService.updateRideStatus] Excepção:', err);
       return { data: null, error: { code: 'unknown', message: 'Erro ao actualizar corrida.' } };
-    }
-  }
-
-  // ── Gamificação (mantida) ──────────────────────────────────────────────────
-  private async _updateKmPerk(userId: string, rideDistanceKm: number) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('km_total, km_to_next_perk, free_km_available')
-      .eq('user_id', userId).single();
-    if (!profile) return;
-    const newTotal  = (profile.km_total ?? 0)  + rideDistanceKm;
-    const newToNext = (profile.km_to_next_perk ?? 70) - rideDistanceKm;
-    if (newToNext <= 0) {
-      await supabase.from('profiles').update({
-        km_total: newTotal, km_to_next_perk: 70,
-        free_km_available: (profile.free_km_available ?? 0) + 7,
-      }).eq('user_id', userId);
-    } else {
-      await supabase.from('profiles').update({ km_total: newTotal, km_to_next_perk: newToNext }).eq('user_id', userId);
     }
   }
 

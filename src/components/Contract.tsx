@@ -426,7 +426,7 @@ const Contract: React.FC = () => {
       <div style={{ padding: '14px' }}>
 
         {activeTab === 'pass' && (
-          <ZenithPassSection kmBonus={kmBonus} userId={dbUser?.id ?? ''} showToast={showToast} onRefresh={loadData} />
+          <ZenithPassSection kmBonus={kmBonus} showToast={showToast} onRefresh={loadData} />
         )}
 
         {activeTab === 'contracts' && (

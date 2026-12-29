@@ -13,12 +13,11 @@ import type { KmBonus } from './ContractUi';
 
 interface ZenithPassSectionProps {
   kmBonus: KmBonus | null;
-  userId: string;
   showToast: (msg: string, type: 'success' | 'error') => void;
   onRefresh: () => void;
 }
 
-const ZenithPassSection: React.FC<ZenithPassSectionProps> = ({ kmBonus, userId, showToast, onRefresh }) => {
+const ZenithPassSection: React.FC<ZenithPassSectionProps> = ({ kmBonus, showToast, onRefresh }) => {
   const [buying, setBuying] = useState(false);
   const passActive = kmBonus?.has_pass && (kmBonus?.pass_rides_remaining ?? 0) > 0;
   const passExpired = kmBonus?.has_pass && (kmBonus?.pass_rides_remaining ?? 0) === 0;
@@ -29,23 +28,17 @@ const ZenithPassSection: React.FC<ZenithPassSectionProps> = ({ kmBonus, userId, 
   const handleBuyPass = async () => {
     setBuying(true);
     try {
-      // Verificar saldo
-      const { data: wallet } = await supabase.from('wallets').select('balance').eq('user_id', userId).single();
-      if (!wallet || wallet.balance < passPrice) {
-        showToast(`Saldo insuficiente. Precisas de ${passPrice.toLocaleString()} Kz.`, 'error');
+      const { error } = await supabase.rpc('purchase_zenith_pass');
+      if (error) {
+        if (error.message.includes('pass_already_active')) {
+          showToast('Já tens um Zenith Pass activo.', 'error');
+        } else if (error.message.includes('Saldo insuficiente')) {
+          showToast(error.message, 'error');
+        } else {
+          showToast('Erro ao comprar Pass. Tenta de novo.', 'error');
+        }
         return;
       }
-      // Debitar e activar pass
-      const { error: walletErr } = await supabase.rpc('process_withdrawal', { p_user_id: userId, p_amount: passPrice });
-      if (walletErr) throw walletErr;
-
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 30);
-      await supabase.from('profiles').update({
-        has_pass: true,
-        pass_rides_remaining: PASS_RIDES,
-        pass_expires_at: expiresAt.toISOString(),
-      }).eq('user_id', userId);
 
       showToast(`Zenith Pass activado! ${PASS_RIDES} corridas disponíveis.`, 'success');
       onRefresh();
