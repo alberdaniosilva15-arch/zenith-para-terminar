@@ -310,6 +310,7 @@ async function handleCall(req: Request, admin: ReturnType<typeof createClient>):
 
 async function handleVoice(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
   const params = new URLSearchParams(await req.text());
+  console.log('[twilio-voice] voice', callId, req.url, 'sig?', !!req.headers.get('X-Twilio-Signature'));
   if (!(await twilioSignatureValid(req, params, req.url))) {
     console.warn('[twilio-voice] assinatura inválida em voice');
     return new Response('invalid signature', { status: 403 });
@@ -371,6 +372,7 @@ async function handleVoice(req: Request, callId: string, admin: ReturnType<typeo
 
 async function handleGather(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
   const rawBody = await req.text();
+  console.log('[twilio-voice] gather', callId, 'speech?', rawBody.includes('SpeechResult'), 'sig?', !!req.headers.get('X-Twilio-Signature'));
   const params = new URLSearchParams(rawBody);
   if (!(await twilioSignatureValid(req, params, req.url))) {
     console.warn('[twilio-voice] assinatura inválida em gather');
@@ -481,6 +483,7 @@ async function handleGather(req: Request, callId: string, admin: ReturnType<type
 
 async function handleStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
   const params = new URLSearchParams(await req.text());
+  console.log('[twilio-voice] status', callId, params.get('CallStatus'), params.get('CallDuration'), params.get('ErrorMessage'));
   const callStatus = params.get('CallStatus') ?? '';
   const duration = params.get('CallDuration');
   const errorMessage = params.get('ErrorMessage');
@@ -495,7 +498,7 @@ async function handleStatus(req: Request, callId: string, admin: ReturnType<type
     else if (callStatus === 'completed') update.error = null;
     await admin.from('ride_voice_calls').update(update).eq('id', callId);
   }
-  return new Response('', { status: 204 });
+  return new Response(null, { status: 204 });
 }
 
 Deno.serve(async (req) => {
