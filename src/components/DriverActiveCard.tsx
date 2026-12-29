@@ -10,6 +10,7 @@ import { RideStatus } from '../types';
 import { supabase } from '../lib/supabase';
 import { useAppStore } from '../store/useAppStore';
 import ErrorBoundary from './ErrorBoundary';
+import { callPassengerWithAI, describeVoiceCallError } from '../services/voiceCallService';
 
 const AgoraCall = React.lazy(() => import('./AgoraCall'));
 
@@ -33,6 +34,7 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
   const [cancelling, setCancelling] = useState(false);
   const [arrivedLocal, setArrivedLocal] = useState(false);
   const [markingArrived, setMarkingArrived] = useState(false);
+  const [aiCalling, setAiCalling] = useState(false);
   const arrived = arrivedLocal || !!(ride as unknown as { pickupAt?: string | null }).pickupAt;
   
   if (!ride.rideId) return null;
@@ -169,6 +171,33 @@ const DriverActiveCard: React.FC<DriverActiveCardProps> = ({ ride, driverId, onA
         >
           <span className="material-symbols-outlined text-xl">{currentAction.icon}</span>
           <span>{currentAction.label}</span>
+        </button>
+      )}
+
+      {/* Avisar passageiro por chamada IA (motorista próximo/chegou) */}
+      {ride.status === RideStatus.PICKING_UP && ride.rideId && (
+        <button
+          type="button"
+          disabled={aiCalling}
+          onClick={async () => {
+            if (aiCalling) return;
+            setAiCalling(true);
+            try {
+              const res = await callPassengerWithAI(ride.rideId!, 'driver_near');
+              showToast(
+                res.success
+                  ? 'A Zenith está a ligar ao passageiro com o aviso de chegada.'
+                  : describeVoiceCallError(res),
+                res.success ? 'success' : 'error',
+              );
+            } finally {
+              setAiCalling(false);
+            }
+          }}
+          className="w-full py-3.5 rounded-2xl liquid-glass-subcard border border-primary/30 text-white font-black text-xs uppercase tracking-wider active:scale-[0.98] transition disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          <span className="material-symbols-outlined text-lg">phone_in_talk</span>
+          {aiCalling ? 'A ligar ao passageiro...' : 'Avisar passageiro por chamada (Kaze IA)'}
         </button>
       )}
 

@@ -8,12 +8,13 @@
 //   - Safety Shield mantido em ACCEPTED, PICKING_UP e IN_PROGRESS.
 // =============================================================================
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { RideState, RideStatus } from '../../types';
 import RideChat from '../RideChat';
 import { LiveShareButton } from './LiveShareButton';
 import { SafetyCheckPrompt } from './SafetyCheckPrompt';
 import ErrorBoundary from '../ErrorBoundary';
+import { callPassengerWithAI, describeVoiceCallError } from '../../services/voiceCallService';
 
 const AgoraCall = React.lazy(() => import('../AgoraCall'));
 
@@ -43,8 +44,22 @@ const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
     return null;
   }
 
+  const [aiCalling, setAiCalling] = useState(false);
+  const [aiCallMsg, setAiCallMsg] = useState<string | null>(null);
   const resolvedDriverName = ride.driverName ?? 'Motorista';
   const resolvedRideId     = ride.rideId     ?? '';
+  const handleAiCall = async () => {
+    if (!resolvedRideId || aiCalling) return;
+    setAiCalling(true);
+    setAiCallMsg(null);
+    const result = await callPassengerWithAI(resolvedRideId, 'manual');
+    setAiCallMsg(
+      result.success
+        ? 'A Zenith vai ligar-te agora com o aviso do motorista (Kaze IA). Atende o telefone.'
+        : describeVoiceCallError(result),
+    );
+    setAiCalling(false);
+  };
   const confirmCancelRide = () => {
     onCancelRide('Cancelado pelo passageiro após aceitação');
   };
@@ -177,6 +192,27 @@ const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
               <span className="material-symbols-outlined" style={{fontSize: 'inherit', verticalAlign: 'middle'}}>call</span> Ligar 112
             </a>
           </div>
+
+          {/* Chamada IA da Zenith (aviso do motorista + orientação de segurança) */}
+          {resolvedRideId && (
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => void handleAiCall()}
+                disabled={aiCalling}
+                className="zr-button zr-button--block liquid-glass-subcard border border-primary/30 text-white"
+                style={{ fontSize: '11px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: 'inherit', verticalAlign: 'middle' }}>
+                  phone_in_talk
+                </span>{' '}
+                {aiCalling ? 'A ligar...' : 'Ligar-me · aviso Kaze (IA)'}
+              </button>
+              {aiCallMsg && (
+                <p className="text-[10px] font-bold text-center text-white/70 px-2">{aiCallMsg}</p>
+              )}
+            </div>
+          )}
 
           {/* Chamada Agora */}
           {resolvedRideId && (
