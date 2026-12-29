@@ -481,6 +481,46 @@ async function handleGather(req: Request, callId: string, admin: ReturnType<type
   return twiml(say(reply) + gather(actionUrl, 'Podes falar agora.'));
 }
 
+async function handleDiag(req: Request, admin: ReturnType<typeof createClient>): Promise<Response> {
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!jwt) return json({ success: false, reason: 'not_authenticated' }, 401);
+  const userClient = createClient(SUPABASE_URL, ANON_KEY);
+  const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
+  if (userError || !userData?.user) return json({ success: false, reason: 'invalid_token' }, 401);
+  let body: { call_id?: string; sid?: string } = {};
+  try { body = await req.json(); } catch { /* empty */ }
+  let sid = body.sid ?? '';
+  if (!sid && body.call_id) {
+    const { data: row } = await admin.from('ride_voice_calls').select('twilio_sid').eq('id', body.call_id).maybeSingle();
+    sid = row?.twilio_sid ?? '';
+  }
+  if (!sid) return json({ success: false, reason: 'sid_required' }, 400);
+  const auth = btoa(`${TWILIO_SID}:${TWILIO_TOKEN}`);
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Calls/${sid}.json`, {
+    headers: { Authorization: `Basic ${auth}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  return json({
+    success: res.ok,
+    from_configured: TWILIO_FROM,
+    from_matches_hint: TWILIO_FROM === '+12187724609',
+    sid,
+    twilio: {
+      status: data?.status,
+      duration: data?.duration,
+      from: data?.from,
+      to: data?.to,
+      answered_by: data?.answered_by,
+      direction: data?.direction,
+      price: data?.price,
+      start_time: data?.start_time,
+      end_time: data?.end_time,
+      error_message: data?.error_message,
+      uri: data?.uri,
+    },
+  });
+}
+
 async function handleStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
   const params = new URLSearchParams(await req.text());
   console.log('[twilio-voice] status', callId, params.get('CallStatus'), params.get('CallDuration'), params.get('ErrorMessage'));
@@ -516,6 +556,7 @@ Deno.serve(async (req) => {
     if (action === 'voice') return await handleVoice(req, callId, admin);
     if (action === 'gather') return await handleGather(req, callId, admin);
     if (action === 'status') return await handleStatus(req, callId, admin);
+    if (action === 'diag') return await handleDiag(req, admin);
     return json({ success: false, reason: 'unknown_action' }, 404);
   } catch (err) {
     console.error('[twilio-voice] erro inesperado:', err);
