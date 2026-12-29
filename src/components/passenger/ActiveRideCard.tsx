@@ -34,7 +34,10 @@ const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
   onCancelRide,
   emergencyPhone,
 }) => {
-  // FIX BUG 1: Agora inclui PICKING_UP no guard
+  const [aiCalling, setAiCalling] = useState(false);
+  const [aiCallMsg, setAiCallMsg] = useState<string | null>(null);
+
+  // FIX BUG 1: Agora inclui PICKING_UP no guard (depois dos hooks)
   if (
     ride.status !== RideStatus.SEARCHING &&
     ride.status !== RideStatus.ACCEPTED  &&
@@ -44,8 +47,6 @@ const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
     return null;
   }
 
-  const [aiCalling, setAiCalling] = useState(false);
-  const [aiCallMsg, setAiCallMsg] = useState<string | null>(null);
   const resolvedDriverName = ride.driverName ?? 'Motorista';
   const resolvedRideId     = ride.rideId     ?? '';
   const handleAiCall = async () => {
