@@ -1,10 +1,13 @@
 // =============================================================================
 // ZENITH RIDE v3.1 — AuthContext
 // FIXES v3.1:
-//   1. loadUserData: retries aumentados de 3 → 5 (delay até 4.8s)
+//   1. loadUserData: retries com backoff (5 tentativas, orçamento ~18s) para
+//      absorver BD lenta; auto-repair via ensure_user_exists também quando
+//      falta profiles (não só users).
 //   2. CORREÇÃO BUG 11: loadUserData agora usa while loop para retry,
 //      garantindo que a Promise só resolve APÓS todos os retries terminarem
 //      (elimina race condition com init())
+//   3. retryProfile(): refaz o bootstrap sem reload/logout (botão do ecrã preso)
 // =============================================================================
 
 import React, {
@@ -41,8 +44,10 @@ let autoRepairTimeout: ReturnType<typeof setTimeout> | null = null;
 const ROLE_INTENT_STORAGE_KEY = 'auth_role_intent';
 const LEGACY_ROLE_INTENT_STORAGE_KEY = 'oauth_role_intent';
 const REST_FALLBACK_TIMEOUT_MS = 5000;
-const INIT_WATCHDOG_MS = 14000;
-const INIT_STEP_TIMEOUT_MS = 10000;
+const REST_FALLBACK_ABORT_MS = 4000;
+const LOAD_RETRY_BUDGET_MS = 18000;
+const INIT_WATCHDOG_MS = 24000;
+const INIT_STEP_TIMEOUT_MS = 22000;
 const AUTH_REDIRECT_STORAGE_KEY = 'auth_redirect_target';
 
 function clearBrowserAuthStorage(): void {
@@ -173,7 +178,7 @@ async function fetchPublicRow<T>(path: string, accessToken: string): Promise<T |
 
   // Sem tecto de tempo, uma ligação pendurada deixava o arranque preso minutos.
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 6000);
+  const timer = window.setTimeout(() => controller.abort(), REST_FALLBACK_ABORT_MS);
   let response: Response;
   try {
     response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
@@ -196,6 +201,51 @@ async function fetchPublicRow<T>(path: string, accessToken: string): Promise<T |
   return rows[0] ?? null;
 }
 
+/**
+ * Indisponibilidade temporária (BD lenta / a arrancar / sem rede) — distinta de
+ * erro de permissão ou de papel inválido. Só este tipo de erro deve ser
+ * apresentado ao utilizador como "lentidão do serviço" e merece retry.
+ */
+function isServiceUnavailableError(err: unknown): boolean {
+  const anyErr = err as { code?: unknown; message?: unknown; details?: unknown; hint?: unknown } | null;
+  const code = String(anyErr?.code ?? '');
+  const msg = `${anyErr?.message ?? ''} ${anyErr?.details ?? ''} ${anyErr?.hint ?? ''}`.toLowerCase();
+  return (
+    code === '57014' ||
+    code === 'PGRST002' ||
+    code === 'PGRST003' ||
+    msg.includes('timed out') ||
+    msg.includes('timeout') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('fetch failed') ||
+    msg.includes('network') ||
+    msg.includes('econn') ||
+    msg.includes('connection') ||
+    msg.includes('upstream') ||
+    msg.includes('service unavailable') ||
+    msg.includes('503') ||
+    msg.includes('504') ||
+    msg.includes('544')
+  );
+}
+
+function pickUserName(user: User): string {
+  const metaName = (user.user_metadata?.name as string | undefined) ?? '';
+  const emailLocal = (user.email ?? '').split('@')[0] ?? '';
+  return (
+    metaName.trim() ||
+    (/^[a-zà-ú]+$/i.test(emailLocal) ? emailLocal : '') ||
+    'Utilizador Zenith Ride'
+  );
+}
+
+function pickUserRole(user: User): string {
+  const metaRole = String((user.user_metadata?.role as string | undefined) ?? '');
+  return metaRole === UserRole.DRIVER || metaRole === UserRole.FLEET_OWNER || metaRole === UserRole.PASSENGER
+    ? metaRole
+    : 'passenger';
+}
+
 // =============================================================================
 // TIPOS DO CONTEXTO
 // =============================================================================
@@ -216,6 +266,7 @@ interface AuthContextValue {
   signInAsLocalGuest: (role?: UserRole, name?: string) => void;
   signUp:      (email: string, password: string, name: string, role: UserRole) => Promise<AppError | null>;
   signOut:     () => Promise<void>;
+  retryProfile: () => Promise<void>;
   updateProfile: (data: Partial<Pick<DbProfile, 'name' | 'avatar_url' | 'phone' | 'emergency_contact_phone'>>) => Promise<AppError | null>;
 }
 
@@ -328,14 +379,73 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [clearSyncedUserState]);
 
   // ------------------------------------------------------------------
-  // Carregar dados do utilizador a partir do ID do Supabase Auth
-  // Tem retry automático (5 tentativas, 600ms entre cada) para lidar com
-  // a race condition entre o trigger handle_new_user e o signIn/signUp.
-  // CORREÇÃO BUG 11: Promise encadeada correctamente — não resolve antes dos retries
+  // ensure_user_exists — auto-repair idempotente da linha users/profiles/
+  // wallets/user_privacy quando o trigger handle_new_user falhou por timeout,
+  // ou quando o signup ocorreu mas os registos ficaram a meio.
   // ------------------------------------------------------------------
-  const loadUserData = useCallback(async (userId: string, attempt = 0): Promise<void> => {
-    const MAX_ATTEMPTS = 3;
-    const BASE_DELAY_MS = 250;
+  const callEnsureUserExists = useCallback(async (
+    userId: string,
+    email: string,
+    name: string,
+    role: string,
+  ): Promise<{ ok: boolean; error?: unknown }> => {
+    try {
+      const { error } = await timeoutAfter(
+        supabase.rpc('ensure_user_exists', {
+          p_user_id: userId,
+          p_email: email,
+          p_name: name,
+          p_role: role,
+        }) as unknown as Promise<{ error: any }>,
+        6000,
+        'ensure_user_exists RPC',
+      );
+      if (error) {
+        logError('AuthContext.ensureUserExists', error, { userId });
+        return { ok: false, error };
+      }
+      return { ok: true };
+    } catch (err) {
+      logError('AuthContext.ensureUserExists', err, { userId });
+      return { ok: false, error: err };
+    }
+  }, []);
+
+  const autoRepairUser = useCallback(async (userId: string): Promise<void> => {
+    if (autoRepairInProgress) return;
+    autoRepairInProgress = true;
+    autoRepairTimeout = setTimeout(() => {
+      autoRepairInProgress = false;
+      autoRepairTimeout = null;
+      console.warn('[AuthContext] Auto-repair safety timeout (30s)');
+    }, 30_000);
+    try {
+      const { data: { user: authU } } = await timeoutAfter(
+        supabase.auth.getUser(),
+        4000,
+        'getUser (auto-repair)',
+      );
+      if (!authU) return;
+      await callEnsureUserExists(authU.id, authU.email ?? '', pickUserName(authU), pickUserRole(authU));
+    } catch (err) {
+      logError('AuthContext.autoRepair', err, { userId });
+    } finally {
+      autoRepairInProgress = false;
+      if (autoRepairTimeout) { clearTimeout(autoRepairTimeout); autoRepairTimeout = null; }
+    }
+  }, [callEnsureUserExists]);
+
+  // ------------------------------------------------------------------
+  // Carregar dados do utilizador a partir do ID do Supabase Auth
+  // Retry com backoff até 5 tentativas / ~18s de orçamento total, para
+  // absorver a BD lenta sem prender a UI minutos.
+  // ------------------------------------------------------------------
+  const loadUserData = useCallback(async (userId: string): Promise<void> => {
+    const MAX_ATTEMPTS = 5;
+    const BASE_DELAY_MS = 400;
+    const RETRY_BUDGET_MS = LOAD_RETRY_BUDGET_MS;
+    const startedAt = Date.now();
+    let attempt = 0;
 
     while (attempt < MAX_ATTEMPTS) {
       try {
@@ -445,65 +555,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } catch {}
         }
 
-        if (!finalUserRow) {
-          // AUTO-REPAIR: Se o trigger handle_new_user falhou, criar os registos manualmente
+        if (!finalUserRow || !profileRow) {
+          // AUTO-REPAIR: users em falta (trigger falhou por timeout no signup)
+          // ou profiles/wallets/user_privacy em falta (trigger a meio). A RPC
+          // é idempotente e só toca nas linhas do próprio auth.uid().
           if (attempt < MAX_ATTEMPTS - 1) {
-            logError('AuthContext.loadUserData', 'Utilizador não encontrado — a tentar auto-repair via ensure_user_exists', { attempt, userId });
-            const { data: { user: authU } } = await supabase.auth.getUser();
-            
-            if (authU && !autoRepairInProgress) {
-              autoRepairInProgress = true;
-              autoRepairTimeout = setTimeout(() => {
-                autoRepairInProgress = false;
-                autoRepairTimeout = null;
-                console.warn('[AuthContext] Auto-repair safety timeout (30s)');
-              }, 30_000);
-              try {
-                // ⚠️ O nome que vai para a BD não pode ser uma string vazia.
-                //
-                // `user_metadata.name` só existe quando o fornecedor o manda.
-                // Com magic link não vem; com Google vem às vezes. O
-                // `?? ''` gravava então nome VAZIO no perfil — e um perfil sem
-                // nome é o que faz o Kaze responder "não sei com quem falo" e,
-                // pior, inventar um nome (foi de onde veio o "Jão Silva").
-                //
-                // Ordem: metadados → parte local do email → recurso neutro.
-                // A parte local do email é má como nome de pessoa (o
-                // "alberdaniosilva15"), por isso só se usa se não houver mais
-                // nada — e o último recurso é apresentável, não um endereço.
-                const metaName = (authU.user_metadata?.name as string) ?? '';
-                const emailLocal = (authU.email ?? '').split('@')[0] ?? '';
-                const nomeFinal =
-                  metaName.trim() ||
-                  // Só aceita a parte local se parecer um nome (sem dígitos
-                  // nem pontos), senão também soa a endereço de correio.
-                  (/^[a-zà-ú]+$/i.test(emailLocal) ? emailLocal : '') ||
-                  'Utilizador Zenith Ride';
-
-                const metaRole = (authU.user_metadata?.role as string) ?? 'passenger';
-
-                const { error: ensureErr } = await timeoutAfter(
-                  supabase.rpc('ensure_user_exists', {
-                    p_user_id: authU.id,
-                    p_email: authU.email ?? '',
-                    p_name: nomeFinal,
-                    p_role: metaRole,
-                  }) as unknown as Promise<{ error: any }>,
-                  10000,
-                  'ensure_user_exists RPC'
-                );
-                
-                if (ensureErr) {
-                   logError('AuthContext.autoRepair', ensureErr, { userId });
-                }
-              } finally {
-                autoRepairInProgress = false;
-                if (autoRepairTimeout) { clearTimeout(autoRepairTimeout); autoRepairTimeout = null; }
-              }
-            }
+            logError(
+              'AuthContext.loadUserData',
+              'Registos em falta — a tentar auto-repair via ensure_user_exists',
+              { attempt, userId, missingUser: !finalUserRow, missingProfile: !profileRow },
+            );
+            await autoRepairUser(userId);
             throw new Error('Auto-repair executado — a reententar carregamento...');
           }
-          throw new Error('Dados do utilizador não encontrados. Contacta o suporte.');
+          if (!finalUserRow) {
+            throw new Error('Dados do utilizador não encontrados. Contacta o suporte.');
+          }
         }
 
         const rawRole = (finalUserRow as { role?: unknown }).role;
@@ -566,27 +633,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLoading(false);
         return; // Sucesso - sai da função
       } catch (err: any) {
-        console.warn(`[AuthContext] loadUserData attempt ${attempt + 1} falhou:`, err.message);
-        if (attempt < MAX_ATTEMPTS - 1) {
-          const delay = BASE_DELAY_MS * Math.pow(2, attempt);
+        const message = err instanceof Error ? err.message : String(err ?? 'unknown');
+        console.warn(`[AuthContext] loadUserData attempt ${attempt + 1}/${MAX_ATTEMPTS} falhou:`, message);
+        const delay = Math.min(BASE_DELAY_MS * Math.pow(2, attempt), 3200);
+        const elapsed = Date.now() - startedAt;
+        if (attempt < MAX_ATTEMPTS - 1 && elapsed + delay < RETRY_BUDGET_MS) {
           console.log(`[AuthContext] Retry ${attempt + 2}/${MAX_ATTEMPTS} em ${delay}ms`);
           await new Promise(r => setTimeout(r, delay));
           attempt++;
-        } else {
-          console.error('[AuthContext] Todos os retries falharam:', err);
-          
-          clearSyncedUserState();
-          setAuthError({
-            code: 'db_user_sync_failed',
-            message: 'Não foi possível sincronizar a tua conta com a base de dados. Tenta novamente ou volta ao login.',
-            details: err instanceof Error ? err.message : String(err ?? 'unknown'),
-          });
-          setLoading(false);
-          return;
+          continue;
         }
+        console.error('[AuthContext] Todos os retries falharam:', err);
+        clearSyncedUserState();
+        const unavailable = isServiceUnavailableError(err);
+        setAuthError({
+          code: unavailable ? 'service_unavailable' : 'db_user_sync_failed',
+          message: unavailable
+            ? 'O serviço está temporariamente lento. Tenta novamente em alguns segundos.'
+            : 'Não foi possível carregar o teu perfil. Tenta novamente ou volta ao login.',
+          details: message,
+        });
+        setLoading(false);
+        return;
       }
     }
-  }, [setUser, clearSyncedUserState]);
+  }, [setUser, clearSyncedUserState, autoRepairUser]);
 
   // ------------------------------------------------------------------
   // Inicializar: recuperar sessão existente + subscrever a mudanças
@@ -800,7 +871,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     role: UserRole
   ): Promise<AppError | null> => {
     // 1. Criar conta no Supabase Auth
-    const { error: signUpError } = await supabase.auth.signUp({
+    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -809,13 +880,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (signUpError) {
-      return { code: signUpError.message, message: translateAuthError(signUpError.message) };
+      return {
+        code: isServiceUnavailableError(signUpError) ? 'service_unavailable' : signUpError.message,
+        message: translateAuthError(signUpError.message),
+      };
     }
 
-    // Role assignment is handled server-side by the `handle_new_user` trigger.
+    // 2. O trigger handle_new_user pode ter falhado por timeout da BD. Se já
+    // há sessão (confirmação automática), garantimos users/profiles/wallets/
+    // user_privacy via RPC idempotente — nunca falha o signup por isto; o
+    // loadUserData volta a auto-reparar se necessário.
+    const createdUser = signUpData?.session?.user ?? null;
+    if (createdUser) {
+      const safeRole =
+        role === UserRole.DRIVER || role === UserRole.FLEET_OWNER || role === UserRole.PASSENGER
+          ? role
+          : UserRole.PASSENGER;
+      for (let i = 0; i < 2; i++) {
+        const res = await callEnsureUserExists(
+          createdUser.id,
+          createdUser.email ?? email,
+          name.trim() || pickUserName(createdUser),
+          safeRole,
+        );
+        if (res.ok) break;
+        await new Promise(r => setTimeout(r, 400 * (i + 1)));
+      }
+    }
 
     return null;
-  }, []);
+  }, [callEnsureUserExists]);
 
   // ------------------------------------------------------------------
   // SIGN OUT
@@ -894,6 +988,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [dbUser, updateProfileStore]);
 
   // ------------------------------------------------------------------
+  // RETRY DO BOOTSTRAP (botão "Tentar de Novo" sem reload/logout)
+  // ------------------------------------------------------------------
+  const retryProfile = useCallback(async (): Promise<void> => {
+    let userId = session?.user?.id ?? authUser?.id ?? null;
+    if (!userId) {
+      try {
+        const { data } = await timeoutAfter(supabase.auth.getSession(), 4000, 'getSession (retry)');
+        userId = data.session?.user?.id ?? null;
+      } catch {
+        userId = null;
+      }
+    }
+    if (!userId) return;
+    setAuthError(null);
+    setLoading(true);
+    try {
+      await loadUserData(userId);
+    } finally {
+      setLoading(false);
+    }
+  }, [session, authUser, loadUserData]);
+
+  // ------------------------------------------------------------------
   // VALOR DO CONTEXTO
   // ------------------------------------------------------------------
   const clearAuthError = useCallback(() => setAuthError(null), []);
@@ -915,6 +1032,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signInAsLocalGuest,
     signUp,
     signOut,
+    retryProfile,
     updateProfile,
   };
 
@@ -937,6 +1055,22 @@ export const useAuth = (): AuthContextValue => {
 // HELPER: traduzir erros de auth para português
 // =============================================================================
 function translateAuthError(msg: string): string {
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes('database error saving new user') ||
+    lower.includes('timed out') ||
+    lower.includes('timeout') ||
+    lower.includes('upstream') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('fetch failed') ||
+    lower.includes('network') ||
+    lower.includes('connection') ||
+    lower.includes('service unavailable') ||
+    lower.includes(' 503') ||
+    lower.includes(' 504')
+  ) {
+    return 'O serviço está temporariamente lento. Tenta novamente em alguns segundos.';
+  }
   const map: Record<string, string> = {
     'Invalid login credentials':           'Email ou password incorrectos.',
     'Email not confirmed':                 'Confirma o teu email antes de entrar.',

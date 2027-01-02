@@ -5,6 +5,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import FullPageSpinner from './components/FullPageSpinner';
 import ThemePour from './components/ThemePour';
 import { hasRecoveryType, sanitizeRedirectTarget } from './lib/authUtils';
+import type { AppError } from './types';
 
 const Login = React.lazy(() => import('./components/Login'));
 const ParentTrackingPage = React.lazy(() => import('./components/ParentTrackingPage'));
@@ -61,54 +62,66 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-const StuckRegistrationScreen: React.FC<{ onSignOut: () => void }> = ({ onSignOut }) => {
-  const [seconds, setSeconds] = React.useState(0);
+const StuckRegistrationScreen: React.FC<{
+  onSignOut: () => void;
+  onRetry: () => Promise<void>;
+  authError: AppError | null;
+}> = ({ onSignOut, onRetry, authError }) => {
+  const [retrying, setRetrying] = React.useState(false);
   const [timedOut, setTimedOut] = React.useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setSeconds((previous) => {
-        if (previous >= 14) {
-          setTimedOut(true);
-          clearInterval(interval);
-        }
-        return previous + 1;
-      });
-    }, 1000);
+    setTimedOut(false);
+    const timer = window.setTimeout(() => setTimedOut(true), 30000);
+    return () => window.clearTimeout(timer);
+  }, [retrying, authError]);
 
-    return () => clearInterval(interval);
-  }, []);
+  const handleRetry = async () => {
+    setRetrying(true);
+    try {
+      await onRetry();
+    } finally {
+      setRetrying(false);
+    }
+  };
+
+  const showError = !retrying && (timedOut || Boolean(authError));
+  const isSlowService = !authError || authError.code === 'service_unavailable';
+  const errorTitle = isSlowService
+    ? 'Serviço temporariamente lento'
+    : 'Não foi possível carregar o teu perfil';
+  const errorText = authError?.message
+    ? authError.message
+    : 'A base de dados está a demorar mais do que o normal. Tenta novamente em alguns segundos.';
 
   return (
     <div className="min-h-screen bg-[#0B0B0B] flex flex-col items-center justify-center gap-6 p-6">
-      {!timedOut ? (
+      {!showError ? (
         <>
           <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           <div className="text-center">
             <p className="text-white/80 font-bold">Conta autenticada. A finalizar registo...</p>
-            <p className="text-white/40 text-xs mt-2">({15 - seconds}s)</p>
           </div>
           <p className="text-white/40 text-sm max-w-sm text-center">
-            Estamos a concluir a criacao do teu perfil. Aguarda um momento.
+            Estamos a carregar o teu perfil. Aguarda um momento.
           </p>
         </>
       ) : (
         <>
-          <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center">
+          <div className="w-16 h-16 bg-amber-500/20 rounded-full flex items-center justify-center">
             <span className="text-3xl">!</span>
           </div>
           <div className="text-center space-y-2">
-            <p className="text-white font-black">Nao foi possivel finalizar o registo</p>
-            <p className="text-white/50 text-sm max-w-sm text-center">
-              O trigger <code className="text-primary bg-primary/10 px-1 rounded">handle_new_user</code> no Supabase pode nao estar activo, ou as tabelas <code className="text-primary bg-primary/10 px-1 rounded">users</code> / <code className="text-primary bg-primary/10 px-1 rounded">profiles</code> nao existem.
-            </p>
+            <p className="text-white font-black">{errorTitle}</p>
+            <p className="text-white/50 text-sm max-w-sm text-center">{errorText}</p>
           </div>
           <div className="flex flex-col gap-3 w-full max-w-xs">
             <button
-              onClick={() => window.location.reload()}
-              className="w-full py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-primary/90 transition-all"
+              onClick={handleRetry}
+              disabled={retrying}
+              className="w-full py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-60"
             >
-              Tentar de Novo
+              {retrying ? 'A tentar...' : 'Tentar de Novo'}
             </button>
             <button
               onClick={onSignOut}
@@ -142,7 +155,7 @@ function hasSessionResetRequest(pathname: string, search: string): boolean {
 }
 
 function AuthShellRoutes() {
-  const { dbUser, loading, session, signOut } = useAuth();
+  const { dbUser, loading, session, authError, signOut, retryProfile } = useAuth();
   const location = useLocation();
 
   const isRecoveryRoute = hasRecoveryType(location.search, location.hash);
@@ -174,7 +187,11 @@ function AuthShellRoutes() {
               return <Navigate to={nextTarget ?? '/'} replace />;
             })()
           ) : (
-            session ? (isRecoveryRoute ? loginScreen : <StuckRegistrationScreen onSignOut={signOut} />) : loginScreen
+            session ? (
+              isRecoveryRoute
+                ? loginScreen
+                : <StuckRegistrationScreen onSignOut={signOut} onRetry={retryProfile} authError={authError} />
+            ) : loginScreen
           )
         }
       />
