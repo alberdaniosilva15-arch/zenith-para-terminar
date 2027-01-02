@@ -8,7 +8,7 @@
 // Design: Liquid Glass preto · Supabase Auth real
 // =============================================================================
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { UserRole } from '../types';
@@ -83,6 +83,31 @@ const Login: React.FC = () => {
       setAuthRole(null);
     }
   };
+
+  const emblemVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const video = emblemVideoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    const tryPlay = () => {
+      if (video.paused) video.play().catch(() => {});
+    };
+    tryPlay();
+    video.addEventListener('canplay', tryPlay);
+    video.addEventListener('loadeddata', tryPlay);
+    document.addEventListener('visibilitychange', tryPlay);
+    window.addEventListener('touchstart', tryPlay, { passive: true });
+    window.addEventListener('pointerdown', tryPlay);
+    return () => {
+      video.removeEventListener('canplay', tryPlay);
+      video.removeEventListener('loadeddata', tryPlay);
+      document.removeEventListener('visibilitychange', tryPlay);
+      window.removeEventListener('touchstart', tryPlay);
+      window.removeEventListener('pointerdown', tryPlay);
+    };
+  }, []);
 
   useEffect(() => {
     // Se ficou no ecrã "reset" sem URL de recuperação válida (ex.: após OAuth),
@@ -354,12 +379,14 @@ const Login: React.FC = () => {
           <section className="login-hero lg-card">
             <div className="login-emblem">
               <video
+                ref={emblemVideoRef}
                 src="/zenith-emblem-loop.mp4"
                 autoPlay
                 loop
                 muted
                 playsInline
-                preload="metadata"
+                preload="auto"
+                onCanPlay={(e) => { e.currentTarget.play().catch(() => {}); }}
                 aria-label="Emblema Zenith Ride"
               />
             </div>
