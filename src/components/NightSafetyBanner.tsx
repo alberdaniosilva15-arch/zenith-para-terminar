@@ -40,9 +40,12 @@ export default function NightSafetyBanner({
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, rgba(221, 221, 221, 0.15), rgba(255,68,68,0.1))',
-      border: '1px solid rgba(221, 221, 221, 0.3)',
-      borderRadius: 16,
+      background: 'linear-gradient(160deg, rgba(40,40,44,0.55), rgba(6,6,8,0.72) 45%, rgba(18,18,22,0.62))',
+      border: '1px solid rgba(255,255,255,0.16)',
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.24), inset 0 -1px 0 rgba(255,255,255,0.08), 0 12px 30px rgba(0,0,0,0.5)',
+      backdropFilter: 'blur(18px) saturate(160%)',
+      WebkitBackdropFilter: 'blur(18px) saturate(160%)',
+      borderRadius: 21,
       padding: '16px 20px',
       marginBottom: 16,
       position: 'relative',
@@ -71,10 +74,11 @@ export default function NightSafetyBanner({
           style={{
             width: '100%',
             padding: '12px 0',
-            borderRadius: 12,
-            border: '1px solid rgba(221, 221, 221, 0.4)',
-            background: 'rgba(221, 221, 221, 0.15)',
-            color: '#dddddd',
+            borderRadius: 21,
+            border: '1px solid rgba(255,255,255,0.24)',
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.09))',
+            boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.45), inset 0 -2px 5px rgba(0,0,0,0.60), 0 4px 12px rgba(0,0,0,0.35)',
+            color: '#ffffff',
             fontWeight: 700,
             fontSize: 12,
             cursor: 'pointer',

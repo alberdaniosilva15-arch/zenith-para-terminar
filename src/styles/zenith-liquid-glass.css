@@ -1,0 +1,906 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   ZENITH RIDE — LIQUID GLASS BLACK · TEMA CENTRAL
+   Fonte visual: login-liquid-glass.html (Uiverse — MIT © Priyanshu02020)
+   Aplica o mesmo preto, vidro, cantos, bevels, hover/foco a toda a app.
+   Regras: reflexo de borda PARADO (sem lg-spin fora do login);
+           shaders (KazeOrb/KazePanel/KazeAvatar/Map3D) não são tocados;
+           login (.lg-card / .login-*) mantém-se exatamente como está.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Tokens centrais ──────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --bg-soft: #050506;
+  --surface: #0b0b0d;
+  --surface-2: #121214;
+  --surface-3: #1a1a1d;
+  --surface-4: #242428;
+
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, 0.56);
+  --faint: rgba(255, 255, 255, 0.36);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.26);
+
+  --gold: #ffffff;
+  --gold-soft: rgba(255, 255, 255, 0.86);
+  --gold-text: #ffffff;
+  --accent: #ffffff;
+
+  --radius-xl: 34px;
+  --radius-lg: 30px;
+  --radius-md: 21px;
+  --radius-sm: 16px;
+
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+
+  /* Superfícies de vidro (referência .lg-card / .lg-input / .lg-button) */
+  --lg-bg-card: linear-gradient(160deg, rgba(40, 40, 44, 0.55), rgba(6, 6, 8, 0.72) 45%, rgba(18, 18, 22, 0.62));
+  --lg-bg-sub: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025) 55%, rgba(255, 255, 255, 0.055));
+  --lg-bg-button: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.09));
+  --lg-bg-button-hover: rgba(255, 255, 255, 0.25);
+  --lg-shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 0 24px rgba(255, 255, 255, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    0 0 16px rgba(255, 255, 255, 0.06);
+  --lg-shadow-sub:
+    inset 0 1px 1px rgba(255, 255, 255, 0.30),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.65),
+    0 8px 20px -4px rgba(0, 0, 0, 0.55);
+  --lg-shadow-button:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.60),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+  --lg-shadow-button-hover:
+    inset 0 3px 6px rgba(255, 255, 255, 0.60),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.80),
+    0 0 8px rgba(255, 255, 255, 0.05);
+  --lg-shadow-input:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --lg-shadow-input-focus:
+    inset 0 0 0 1px #ffffff,
+    0 0 14px rgba(255, 255, 255, 0.18);
+  /* Reflexo estático da borda (mesma luz do login, sem rotação) */
+  --lg-ring:
+    conic-gradient(from 45deg, transparent 70%, #ffffff, transparent 100%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.04) 35%,
+                    rgba(255, 255, 255, 0.04) 65%, rgba(255, 255, 255, 0.22));
+  --lg-blur: blur(24px) saturate(180%);
+}
+
+/* ── 2. Base: preto + brilhos radiais (igual ao fundo do login) ──────────── */
+
+body {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.12), transparent 28%),
+    radial-gradient(circle at 85% 72%, rgba(255, 255, 255, 0.09), transparent 32%),
+    radial-gradient(circle at 55% 100%, rgba(140, 150, 170, 0.12), transparent 40%),
+    #000000;
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+.zr-shell:not(.zr-shell--login) {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.10), transparent 30%),
+    radial-gradient(circle at 88% 70%, rgba(255, 255, 255, 0.07), transparent 34%),
+    radial-gradient(circle at 50% 105%, rgba(140, 150, 170, 0.12), transparent 42%),
+    #000000;
+  border-left-color: rgba(255, 255, 255, 0.06);
+  border-right-color: rgba(255, 255, 255, 0.06);
+}
+
+.zr-shell:not(.zr-shell--login)::before {
+  opacity: 0.035;
+}
+
+::selection {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* ── 3. Cartões: vidro líquido com reflexo PARADO ────────────────────────── */
+
+.zr-card,
+.liquid-glass-card,
+.glass-card,
+.zr-modal-card,
+.glass-modal {
+  position: relative;
+  isolation: isolate;
+  background: var(--lg-bg-card);
+  border: 1px solid transparent;
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: var(--lg-shadow-card);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+}
+
+.zr-card {
+  border-radius: var(--radius-xl);
+}
+
+/* Anel de luz fixo (sem animação — o login mantém o lg-spin) */
+.zr-card::before,
+.liquid-glass-card::before,
+.glass-card::before,
+.zr-modal-card::before,
+.glass-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  background: var(--lg-ring);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* Reflexo suave interior, também estático */
+.zr-card::after,
+.liquid-glass-card::after,
+.glass-card::after,
+.zr-modal-card::after,
+.glass-modal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from 45deg, transparent 65%, rgba(255, 255, 255, 0.14), transparent 100%);
+  filter: blur(30px);
+  opacity: 0.85;
+}
+
+/* Variantes mantêm o significado pela cor, no mesmo vidro */
+.zr-card--soft {
+  background:
+    radial-gradient(130% 120% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, rgba(18, 18, 22, 0.48) 60%, rgba(8, 8, 10, 0.60) 100%);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+.zr-card--hero {
+  padding: 22px;
+  background:
+    radial-gradient(120% 120% at 50% -10%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 42%, rgba(10, 10, 12, 0.76) 92%);
+}
+
+.zr-card--danger {
+  background:
+    radial-gradient(120% 120% at 50% -10%, rgba(239, 68, 68, 0.20) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(8, 8, 10, 0.62) 92%);
+}
+
+.zr-card--success {
+  background:
+    radial-gradient(120% 120% at 50% -10%, rgba(34, 197, 94, 0.20) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(8, 8, 10, 0.62) 92%);
+}
+
+.zr-card--info {
+  background:
+    radial-gradient(120% 120% at 50% -10%, rgba(56, 189, 248, 0.20) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(8, 8, 10, 0.62) 92%);
+}
+
+.zr-card--warning {
+  background:
+    radial-gradient(120% 120% at 50% -10%, rgba(245, 158, 11, 0.20) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(8, 8, 10, 0.62) 92%);
+}
+
+/* Sub-cartões / cápsulas */
+.liquid-glass-subcard,
+.liquid-glass-subcard-active {
+  position: relative;
+  background: var(--lg-bg-sub);
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.26);
+  border-left-color: rgba(255, 255, 255, 0.08);
+  border-right-color: rgba(255, 255, 255, 0.06);
+  border-bottom-color: rgba(0, 0, 0, 0.60);
+  box-shadow: var(--lg-shadow-sub);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.liquid-glass-subcard-active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0.11));
+  border-top-color: rgba(255, 255, 255, 0.55);
+  box-shadow: var(--lg-shadow-button);
+}
+
+/* ── 4. Botões: .lg-button (gradiente, bevel, hover, active, foco) ───────── */
+
+.zr-button,
+.glass-cta,
+.champagne-gold-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 21px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffffff;
+  cursor: pointer;
+  background: var(--lg-bg-button);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--lg-shadow-button);
+  transition: background 0.3s, box-shadow 0.3s, transform 0.2s;
+}
+
+.zr-button:hover,
+.glass-cta:hover,
+.champagne-gold-cta:hover {
+  background: var(--lg-bg-button-hover);
+  box-shadow: var(--lg-shadow-button-hover);
+}
+
+.zr-button:active,
+.glass-cta:active,
+.champagne-gold-cta:active {
+  transform: scale(0.96);
+}
+
+.zr-button:focus-visible,
+.glass-cta:focus-visible,
+.champagne-gold-cta:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.zr-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.zr-button--sm {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 21px;
+  font-size: 12px;
+}
+
+.zr-button--block {
+  width: 100%;
+}
+
+.zr-button--secondary {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0.06));
+  color: #ffffff;
+}
+
+.zr-button--ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.zr-button--ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow: none;
+}
+
+.zr-button--danger {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.50), rgba(127, 29, 29, 0.72) 55%, rgba(153, 27, 27, 0.55));
+  color: #ffffff;
+}
+
+.zr-button--success {
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.45), rgba(20, 83, 45, 0.72) 55%, rgba(22, 101, 52, 0.55));
+  color: #ffffff;
+}
+
+.zr-button--light {
+  background: var(--lg-bg-button);
+}
+
+.zr-icon-button,
+.glass-icon-btn,
+.jewel-bubble-btn,
+.glass-emblem,
+.liquid-glass-emblem {
+  background: var(--lg-bg-button);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: var(--lg-shadow-button);
+  color: #ffffff;
+  transition: background 0.3s, box-shadow 0.3s, transform 0.2s;
+}
+
+.zr-icon-button:hover,
+.glass-icon-btn:hover,
+.jewel-bubble-btn:hover {
+  background: var(--lg-bg-button-hover);
+  box-shadow: var(--lg-shadow-button-hover);
+}
+
+.zr-icon-button:active,
+.glass-icon-btn:active,
+.jewel-bubble-btn:active {
+  transform: scale(0.96);
+}
+
+/* Botões Tailwind com bg-primary (25 usos) */
+.bg-primary {
+  background: var(--lg-bg-button) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--lg-shadow-button) !important;
+  color: #ffffff !important;
+}
+
+button.bg-primary,
+a.bg-primary {
+  border-radius: 21px;
+  transition: background 0.3s, box-shadow 0.3s, transform 0.2s;
+}
+
+button.bg-primary:hover,
+a.bg-primary:hover,
+.bg-primary:hover {
+  background: var(--lg-bg-button-hover) !important;
+  box-shadow: var(--lg-shadow-button-hover) !important;
+}
+
+button.bg-primary:active,
+a.bg-primary:active {
+  transform: scale(0.96);
+}
+
+/* ── 5. Cápsulas, chips, badges, abas ────────────────────────────────────── */
+
+.zr-chip,
+.zr-badge,
+.zr-pill {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.30);
+  border-bottom-color: rgba(0, 0, 0, 0.60);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0.06));
+  box-shadow: var(--lg-shadow-sub);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #ffffff;
+}
+
+.zr-chip--gold,
+.zr-badge--gold,
+.zr-pill--gold,
+.zr-chip--glass,
+.zr-badge--glass,
+.zr-pill--glass {
+  border-top-color: rgba(255, 255, 255, 0.60);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.14), var(--lg-shadow-sub);
+  color: #ffffff;
+}
+
+.zr-chip--danger,
+.zr-pill--danger { border-color: rgba(239, 68, 68, 0.40); background: rgba(239, 68, 68, 0.18); color: #fecaca; }
+.zr-chip--success,
+.zr-pill--success { border-color: rgba(34, 197, 94, 0.40); background: rgba(34, 197, 94, 0.18); color: #bbf7d0; }
+.zr-chip--info,
+.zr-pill--info { border-color: rgba(56, 189, 248, 0.40); background: rgba(56, 189, 248, 0.18); color: #bae6fd; }
+.zr-chip--warning,
+.zr-pill--warning { border-color: rgba(245, 158, 11, 0.40); background: rgba(245, 158, 11, 0.18); color: #fde68a; }
+.zr-chip--muted,
+.zr-pill--muted { color: rgba(255, 255, 255, 0.55); }
+
+.zr-tabs {
+  gap: 4px;
+  height: 46px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.zr-tab {
+  min-height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  cursor: pointer;
+  transition: color 0.3s, background 0.3s, box-shadow 0.3s;
+}
+
+.zr-tab:hover {
+  color: #ffffff;
+}
+
+.zr-tab:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.zr-tab.is-active {
+  background: var(--lg-bg-button);
+  border: 0;
+  color: #ffffff;
+  box-shadow: var(--lg-shadow-button);
+}
+
+/* ── 6. Campos: .lg-input (recesso escuro + anel branco no foco) ─────────── */
+
+.zr-input,
+.zr-textarea,
+.zr-select,
+.glass-input,
+input:not(.login-input):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([class*="00d4ff"]),
+textarea:not(.login-input):not([class*="00d4ff"]),
+select:not(.login-input):not([class*="00d4ff"]) {
+  border: 0;
+  border-radius: 21px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: var(--lg-shadow-input);
+  color: #ffffff;
+  font: inherit;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+
+.zr-input::placeholder,
+.zr-textarea::placeholder,
+.glass-input::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.zr-input:focus,
+.zr-textarea:focus,
+.zr-select:focus,
+.glass-input:focus,
+input:not(.login-input):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([class*="00d4ff"]):focus,
+textarea:not(.login-input):not([class*="00d4ff"]):focus,
+select:not(.login-input):not([class*="00d4ff"]):focus {
+  background: rgba(255, 255, 255, 0.11);
+  box-shadow: var(--lg-shadow-input-focus);
+  outline: none;
+}
+
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  color-scheme: dark;
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: #ffffff;
+}
+
+.zr-label,
+.zr-kicker,
+.zr-meta {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.zr-copy,
+.zr-subtitle {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+/* Foco global com o mesmo aro branco do ficheiro de referência */
+:is(button, a, [role="button"]):focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* ── 7. Listas, linhas, stat, opções, alertas, bolhas ────────────────────── */
+
+.zr-list-item,
+.zr-table-row,
+.zr-stat,
+.zr-option,
+.zr-role-card,
+.zr-bank,
+.zr-hub-item,
+.zr-alert-box,
+.zr-bubble {
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--lg-bg-sub);
+  border-top-color: rgba(255, 255, 255, 0.20);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.45),
+    0 6px 16px rgba(0, 0, 0, 0.30);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.zr-list-item--interactive {
+  transition: border-color 0.25s, background 0.25s, box-shadow 0.25s, transform 0.15s;
+}
+
+.zr-list-item--interactive:hover {
+  border-color: rgba(255, 255, 255, 0.30);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.10), var(--lg-shadow-sub);
+}
+
+.zr-list-item--interactive:active {
+  transform: scale(0.98);
+}
+
+.zr-option.is-active,
+.zr-role-card.is-active {
+  border-color: rgba(255, 255, 255, 0.50);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0.11));
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.14), var(--lg-shadow-button);
+  color: #ffffff;
+}
+
+.zr-alert-box {
+  border-radius: 21px;
+  padding: 14px 16px;
+}
+
+.zr-alert-box--danger {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.22), rgba(127, 29, 29, 0.30));
+}
+
+.zr-alert-box--warning {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.20), rgba(120, 53, 15, 0.28));
+}
+
+.zr-alert-box--success {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.20), rgba(20, 83, 45, 0.28));
+}
+
+.zr-alert-box--info {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.18), rgba(12, 74, 110, 0.28));
+}
+
+.zr-bubble--self {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.12));
+  border-top-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+.zr-bubble--system {
+  background: rgba(56, 189, 248, 0.14);
+  color: #e0f2fe;
+}
+
+.zr-avatar {
+  background: var(--lg-bg-button);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: var(--lg-shadow-sub);
+  color: #ffffff;
+}
+
+.zr-star {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.zr-star.is-active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
+  border-color: rgba(255, 255, 255, 0.50);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.zr-progress,
+.zr-step,
+.zr-bar-track {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.zr-progress-fill,
+.zr-step.is-active,
+.zr-bar-track span {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45), #ffffff);
+}
+
+.zr-divider {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+/* ── 8. Cabeçalho, menu inferior, modais ─────────────────────────────────── */
+
+.zr-header {
+  background: linear-gradient(160deg, rgba(30, 30, 34, 0.72), rgba(6, 6, 8, 0.84) 55%, rgba(16, 16, 20, 0.76));
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+header.fixed {
+  background: linear-gradient(160deg, rgba(24, 24, 28, 0.76), rgba(6, 6, 8, 0.88) 55%, rgba(14, 14, 18, 0.80)) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+}
+
+.zr-bottom-nav {
+  background: radial-gradient(150% 120% at 50% 0%, rgba(28, 28, 34, 0.80) 0%, rgba(6, 6, 8, 0.90) 80%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  backdrop-filter: blur(30px) saturate(200%);
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  border-left: 1px solid rgba(255, 255, 255, 0.10);
+  border-right: 1px solid rgba(255, 255, 255, 0.10);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.80);
+  box-shadow:
+    0 -12px 36px rgba(0, 0, 0, 0.85),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.35),
+    inset 0 0 20px rgba(0, 0, 0, 0.70);
+}
+
+.zr-nav-link {
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.18);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.05));
+  box-shadow: var(--lg-shadow-sub);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.zr-nav-link:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.zr-nav-link:active {
+  transform: scale(0.96);
+}
+
+.zr-nav-link.is-active {
+  background: var(--lg-bg-button);
+  border: 1px solid rgba(255, 255, 255, 0.50);
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.18), var(--lg-shadow-button);
+  color: #ffffff;
+}
+
+.zr-nav-link.is-active .material-symbols-outlined {
+  color: #ffffff;
+  filter: none;
+}
+
+.zr-modal {
+  background: rgba(0, 0, 0, 0.68);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+.zr-modal-card {
+  border-radius: var(--radius-xl);
+  background: var(--lg-bg-card);
+}
+
+/* ── 9. Menu/CRM admin (AdminLayout + tabs) ──────────────────────────────── */
+
+aside.bg-\[\#050505\]\/95,
+nav.bg-\[\#000000\]\/90,
+footer.bg-\[\#000000\]\/95,
+main.bg-\[\#000000\],
+div.bg-\[\#000000\] {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.08), transparent 32%),
+    radial-gradient(circle at 85% 78%, rgba(255, 255, 255, 0.05), transparent 36%),
+    #000000 !important;
+}
+
+/* ── 10. Overrides dos tokens Tailwind usados fora do sistema .zr-* ──────── */
+
+[class~="bg-surface-container"],
+[class~="bg-surface-container/30"],
+[class~="bg-surface-container/50"],
+[class~="bg-surface-2"],
+[class~="bg-surface-container-low"],
+[class~="bg-surface-container-lowest"],
+[class~="bg-surface-container-high"],
+[class~="bg-surface-container-highest"],
+[class~="bg-surface-variant"],
+[class~="bg-surface-variant/30"],
+[class~="bg-[#0A0A0A]"],
+[class~="bg-[#0A0A0A]/50"],
+[class~="bg-[#0A0A0A]/90"],
+[class~="bg-[#0B0B0B]"],
+[class~="bg-[#0B0B0B]/80"],
+[class~="bg-[#050912]"],
+[class~="bg-[#0c0c0c]"],
+[class~="bg-[#0d0d0d]"],
+[class~="bg-[#0d0d0d]/95"],
+[class~="bg-[#0d0d0f]"],
+[class~="bg-[#0d0d10]"],
+[class~="bg-[#111111]"],
+[class~="bg-[#121214]"],
+[class~="bg-[#131313]/90"],
+[class~="bg-[#141416]"],
+[class~="bg-[#18181b]"],
+[class~="bg-[#050505]/85"],
+[class~="bg-[#050505]/90"],
+[class~="bg-[#050505]/95"],
+[class~="bg-[#000000]/90"],
+[class~="bg-[#000000]/95"],
+[class~="bg-[#040406]/92"] {
+  background: var(--lg-bg-card);
+  border-color: rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+button:is([class~="bg-surface-container"], [class~="bg-surface-container-low"], [class~="bg-surface-2"], [class~="bg-[#0A0A0A]"], [class~="bg-[#111111]"]) {
+  transition: background 0.3s, box-shadow 0.3s, transform 0.2s, border-color 0.3s;
+}
+
+button:is([class~="bg-surface-container"], [class~="bg-surface-container-low"], [class~="bg-surface-2"], [class~="bg-[#0A0A0A]"], [class~="bg-[#111111]"]):hover {
+  background: var(--lg-bg-button-hover);
+  box-shadow: var(--lg-shadow-button-hover);
+  border-color: rgba(255, 255, 255, 0.30);
+}
+
+button:is([class~="bg-surface-container"], [class~="bg-surface-container-low"], [class~="bg-surface-2"], [class~="bg-[#0A0A0A]"], [class~="bg-[#111111]"]):active {
+  transform: scale(0.96);
+}
+
+button:is([class~="bg-surface-container"], [class~="bg-surface-container-low"], [class~="bg-surface-2"], [class~="bg-[#0A0A0A]"], [class~="bg-[#111111]"]):focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Cantos grandes dos painéis = 34px; controlos = 21px */
+[class~="rounded-[2rem]"],
+[class~="rounded-[2.5rem]"],
+[class~="rounded-[32px]"] {
+  border-radius: 34px;
+}
+
+/* ── 11. Overrides específicos de ecrãs (Admin CRM / Pricing) ────────────── */
+
+/* ZonePricingTab tem <style> próprio (verde) — anular com especificidade */
+html body .ze-root {
+  --bg: #000000;
+  --bg2: #0c0c0f;
+  --bg3: #151518;
+  --bg4: #1e1e22;
+  --text: #ffffff;
+  --text2: rgba(255, 255, 255, 0.58);
+  --text3: rgba(255, 255, 255, 0.40);
+  --border: rgba(255, 255, 255, 0.10);
+  --border2: rgba(255, 255, 255, 0.20);
+  --green: #ffffff;
+  --green-dim: rgba(255, 255, 255, 0.12);
+  --green-mid: #d4d4d8;
+  --red: #fca5a5;
+  --red-dim: rgba(248, 113, 113, 0.14);
+  --amber: #e4e4e7;
+  --amber-dim: rgba(255, 255, 255, 0.10);
+  --blue: #e4e4e7;
+  --blue-dim: rgba(255, 255, 255, 0.10);
+  --accent: #ffffff;
+}
+
+html body .ze-root .ze-card,
+html body .ze-root .ze-metric,
+html body .ze-root .ze-formula-box,
+html body .ze-root .ze-insight {
+  background: var(--lg-bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  border-radius: 21px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 24px rgba(0, 0, 0, 0.40);
+}
+
+html body .ze-root .ze-btn,
+html body .ze-root .ze-btn-preset,
+html body .ze-root .ze-toggle-track {
+  background: var(--lg-bg-button);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 21px;
+  box-shadow: var(--lg-shadow-button);
+  color: #ffffff;
+}
+
+html body .ze-root .ze-btn:hover,
+html body .ze-root .ze-btn-preset:hover {
+  background: var(--lg-bg-button-hover);
+  box-shadow: var(--lg-shadow-button-hover);
+}
+
+html body .ze-root .ze-btn.active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.10));
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.50);
+}
+
+html body .ze-root .ze-tab.active,
+html body .ze-root .ze-logo span {
+  color: #ffffff;
+  border-bottom-color: #ffffff;
+}
+
+/* Classes usadas em ecrãs que não tinham definição no design system */
+.zr-kpi-card {
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.24);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  background: var(--lg-bg-sub);
+  box-shadow: var(--lg-shadow-sub);
+}
+
+.zr-progress-bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45), #ffffff);
+}
+
+.zr-muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.zr-alert-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.zr-bank-head {
+  width: 100%;
+}
+
+.zr-bubble--other {
+  align-self: flex-start;
+}

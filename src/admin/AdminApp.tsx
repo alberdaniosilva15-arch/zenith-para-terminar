@@ -67,7 +67,7 @@ function AdminShell() {
       <header style={headerStyle}>
         <div>
           <p style={kickerStyle}>Zenith Ride</p>
-          <h1 style={{ margin: '8px 0 0', fontSize: 26, fontWeight: 800, color: '#f1fffd' }}>CRM Admin Core</h1>
+          <h1 style={{ margin: '8px 0 0', fontSize: 26, fontWeight: 800, color: '#ffffff' }}>CRM Admin Core</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <NavLink to="/admin/kaze" style={navLinkStyle}>
@@ -156,16 +156,18 @@ const centerShellStyle = {
   placeItems: 'center',
   padding: 24,
   background:
-    'radial-gradient(circle at 50% 20%, rgba(43,255,226,0.14), transparent 22%), linear-gradient(160deg, #02060d 0%, #06111a 45%, #03070d 100%)',
-  color: '#edfffb',
+    'radial-gradient(circle at 18% 22%, rgba(255,255,255,0.16), transparent 28%), radial-gradient(circle at 85% 72%, rgba(255,255,255,0.10), transparent 32%), radial-gradient(circle at 55% 100%, rgba(140,150,170,0.14), transparent 40%), #000000',
+  color: '#ffffff',
 } satisfies React.CSSProperties;
 
 const cardStyle = {
   width: 'min(100%, 520px)',
-  borderRadius: 28,
-  border: '1px solid rgba(87,255,222,0.14)',
-  background: 'rgba(5, 15, 24, 0.9)',
-  boxShadow: '0 30px 80px rgba(0,0,0,0.4), inset 0 0 60px rgba(0,194,255,0.06)',
+  borderRadius: 34,
+  border: '1px solid rgba(255,255,255,0.14)',
+  background: 'linear-gradient(160deg, rgba(40,40,44,0.55), rgba(6,6,8,0.72) 45%, rgba(18,18,22,0.62))',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.10), inset 0 0 24px rgba(255,255,255,0.06), 0 24px 60px rgba(0,0,0,0.65), 0 0 16px rgba(255,255,255,0.06)',
+  backdropFilter: 'blur(24px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(24px) saturate(180%)',
   padding: 28,
 } satisfies React.CSSProperties;
 
@@ -174,7 +176,7 @@ const shellStyle = {
   display: 'flex',
   flexDirection: 'column',
   background:
-    'radial-gradient(circle at 50% 15%, rgba(43,255,226,0.12), transparent 20%), linear-gradient(160deg, #02060d 0%, #06111a 45%, #03070d 100%)',
+    'radial-gradient(circle at 18% 22%, rgba(255,255,255,0.12), transparent 28%), radial-gradient(circle at 85% 72%, rgba(255,255,255,0.08), transparent 32%), radial-gradient(circle at 55% 100%, rgba(140,150,170,0.12), transparent 40%), #000000',
 } satisfies React.CSSProperties;
 
 const headerStyle = {
@@ -183,18 +185,20 @@ const headerStyle = {
   justifyContent: 'space-between',
   gap: 16,
   padding: '18px 22px',
-  borderBottom: '1px solid rgba(87,255,222,0.1)',
-  background: 'rgba(3, 10, 17, 0.92)',
-  backdropFilter: 'blur(14px)',
+  borderBottom: '1px solid rgba(255,255,255,0.12)',
+  background: 'linear-gradient(160deg, rgba(30,30,34,0.72), rgba(6,6,8,0.84) 55%, rgba(16,16,20,0.76))',
+  backdropFilter: 'blur(24px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 24px rgba(0,0,0,0.45)',
 } satisfies React.CSSProperties;
 
 const contentFrameStyle = {
   height: 'calc(100vh - 108px)',
-  borderRadius: 24,
+  borderRadius: 34,
   overflow: 'auto',
-  border: '1px solid rgba(87,255,222,0.12)',
-  boxShadow: 'inset 0 0 60px rgba(0,194,255,0.04)',
-  background: 'rgba(3, 12, 19, 0.78)',
+  border: '1px solid rgba(255,255,255,0.14)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.10), inset 0 0 24px rgba(255,255,255,0.06), 0 24px 60px rgba(0,0,0,0.65)',
+  background: 'linear-gradient(160deg, rgba(40,40,44,0.55), rgba(6,6,8,0.72) 45%, rgba(18,18,22,0.62))',
 } satisfies React.CSSProperties;
 
 const kickerStyle = {
@@ -202,23 +206,24 @@ const kickerStyle = {
   fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '0.22em',
-  color: '#8cefe3',
+  color: 'rgba(255,255,255,0.55)',
 } satisfies React.CSSProperties;
 
 const copyStyle = {
   marginTop: 14,
-  color: 'rgba(212,255,248,0.72)',
+  color: 'rgba(255,255,255,0.52)',
   lineHeight: 1.6,
 } satisfies React.CSSProperties;
 
 const buttonStyle = {
   marginTop: 20,
-  borderRadius: 18,
-  border: '1px solid rgba(87,255,222,0.18)',
-  background: 'linear-gradient(145deg, rgba(24,169,255,0.28), rgba(76,245,216,0.24))',
-  color: '#f0fffd',
+  borderRadius: 21,
+  border: 0,
+  background: 'linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.09))',
+  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.45), inset 0 -2px 5px rgba(0,0,0,0.60), 0 4px 12px rgba(0,0,0,0.35)',
+  color: '#ffffff',
   padding: '14px 18px',
-  fontWeight: 700,
+  fontWeight: 600,
   cursor: 'pointer',
 } satisfies React.CSSProperties;
 
@@ -227,12 +232,17 @@ const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
   alignItems: 'center',
   gap: 8,
   padding: '10px 14px',
-  borderRadius: 16,
-  border: `1px solid ${isActive ? 'rgba(87,255,222,0.36)' : 'rgba(87,255,222,0.12)'}`,
-  background: isActive ? 'rgba(13, 39, 50, 0.9)' : 'rgba(5, 15, 24, 0.8)',
-  color: '#edfffb',
+  borderRadius: 21,
+  border: `1px solid ${isActive ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.14)'}`,
+  background: isActive
+    ? 'linear-gradient(180deg, rgba(255,255,255,0.20), rgba(255,255,255,0.07) 55%, rgba(255,255,255,0.11))'
+    : 'linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035) 55%, rgba(255,255,255,0.06))',
+  boxShadow: isActive
+    ? 'inset 0 1px 1px rgba(255,255,255,0.45), inset 0 -2px 5px rgba(0,0,0,0.60), 0 0 14px rgba(255,255,255,0.12)'
+    : 'inset 0 1px 1px rgba(255,255,255,0.25), inset 0 -1px 2px rgba(0,0,0,0.5)',
+  color: '#ffffff',
   textDecoration: 'none',
-  fontWeight: 700,
+  fontWeight: 600,
 }) satisfies React.CSSProperties;
 
 const logoutButtonStyle = {
@@ -240,10 +250,11 @@ const logoutButtonStyle = {
   alignItems: 'center',
   gap: 8,
   padding: '10px 14px',
-  borderRadius: 16,
-  border: '1px solid rgba(255,255,255,0.1)',
-  background: 'rgba(255,255,255,0.04)',
-  color: '#edfffb',
+  borderRadius: 21,
+  border: '1px solid rgba(255,255,255,0.16)',
+  background: 'linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.035) 55%, rgba(255,255,255,0.06))',
+  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.25), inset 0 -1px 2px rgba(0,0,0,0.5)',
+  color: '#ffffff',
   cursor: 'pointer',
-  fontWeight: 700,
+  fontWeight: 600,
 } satisfies React.CSSProperties;

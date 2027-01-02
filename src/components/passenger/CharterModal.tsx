@@ -90,9 +90,11 @@ export default function CharterModal({
       <div
         className="mx-auto flex h-full w-full max-w-xl flex-col overflow-hidden rounded-[2.5rem] border"
         style={{
-          background: 'linear-gradient(180deg, #0A0A0A 0%, #0f0f0f 100%)',
-          borderColor: 'rgba(241, 241, 241, 0.2)',
-          boxShadow: '0 30px 60px rgba(0,0,0,0.5)',
+          background: 'linear-gradient(160deg, rgba(40,40,44,0.55), rgba(6,6,8,0.72) 45%, rgba(18,18,22,0.62))',
+          borderColor: 'rgba(255, 255, 255, 0.16)',
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.10), inset 0 0 24px rgba(255,255,255,0.06), 0 24px 60px rgba(0,0,0,0.65)',
+          backdropFilter: 'blur(24px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
         }}
       >
         <div className="flex items-start justify-between border-b border-white/10 p-6 text-white">

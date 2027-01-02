@@ -994,7 +994,7 @@ export const ZonePricingTab: React.FC = () => {
               <div className="ze-card">
                 <div className="ze-section-title">segmentos de utilizadores</div>
                 <div className="ze-seg-item"><div className="ze-seg-dot" style={{ background: '#378ADD' }}></div><span className="ze-seg-name">Classe média urbana (22-40 anos, smartphone Android)</span><span className="ze-seg-val">55%</span></div>
-                <div className="ze-seg-item"><div className="ze-seg-dot" style={{ background: '#00e676' }}></div><span className="ze-seg-name">Expats e empresas (corpo diplomático, petrolíferas)</span><span className="ze-seg-val">20%</span></div>
+                <div className="ze-seg-item"><div className="ze-seg-dot" style={{ background: '#ffffff' }}></div><span className="ze-seg-name">Expats e empresas (corpo diplomático, petrolíferas)</span><span className="ze-seg-val">20%</span></div>
                 <div className="ze-seg-item"><div className="ze-seg-dot" style={{ background: 'var(--amber)' }}></div><span className="ze-seg-name">Estudantes universitários (frequência alta, preço baixo)</span><span className="ze-seg-val">15%</span></div>
                 <div className="ze-seg-item"><div className="ze-seg-dot" style={{ background: '#D4537E' }}></div><span className="ze-seg-name">Turistas (crescimento pós-2023 visto livre)</span><span className="ze-seg-val">10%</span></div>
               </div>
