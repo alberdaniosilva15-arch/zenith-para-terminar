@@ -1,6 +1,11 @@
+/*
+  From Uiverse.io by Priyanshu02020 - https://uiverse.io/Priyanshu02020/fluffy-treefrog-31
+  MIT License, Copyright (c) Priyanshu02020
+  Adaptado: estilo Liquid Glass preto. Classes com prefixo "lg-" para evitar colisões.
+*/
 // =============================================================================
 // ZENITH RIDE - Login.tsx - MFUMU ZENITH EDITION
-// Design: Vantablack & Gold · Supabase Auth real
+// Design: Liquid Glass preto · Supabase Auth real
 // =============================================================================
 
 import React, { useEffect, useState } from 'react';
@@ -346,7 +351,7 @@ const Login: React.FC = () => {
       </button>
       <div className="zr-app zr-app--login">
         <main className="zr-main login-main">
-          <section className="login-hero">
+          <section className="login-hero lg-card">
             <div className="login-emblem">
               <video
                 src="/zenith-emblem-loop.mp4"

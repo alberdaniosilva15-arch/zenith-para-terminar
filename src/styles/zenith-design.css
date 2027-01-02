@@ -1424,14 +1424,98 @@
   }
 }
 /* ═══════════════════════════════════════════════════════════════════════════
-   LOGIN — referência IMG_2880 (black glass + acento dourado do emblema)
+   LOGIN — Liquid Glass preto (login-liquid-glass.html)
+   From Uiverse.io by Priyanshu02020 - https://uiverse.io/Priyanshu02020/fluffy-treefrog-31
+   MIT License, Copyright (c) Priyanshu02020
+   Adaptado: estilo Liquid Glass preto. Classes com prefixo "lg-" para evitar colisões.
    ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ===== Componente (copiado de login-liquid-glass.html) ===== */
+@property --lg-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 45deg;
+}
+
+.lg-card,
+.lg-card *,
+.lg-card *::before,
+.lg-card *::after { box-sizing: border-box; }
+
+.lg-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  width: min(315px, 100%);
+  min-height: 420px;
+  padding: 28px;
+  border-radius: 34px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  color: #fff;
+  background: linear-gradient(160deg, rgba(40,40,44,.55), rgba(6,6,8,.72) 45%, rgba(18,18,22,.62));
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    inset 0 0 24px rgba(255,255,255,.06),
+    0 24px 60px rgba(0,0,0,.65),
+    0 0 16px rgba(255,255,255,.06);
+}
+
+/* Luz a girar na borda */
+.lg-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    conic-gradient(from var(--lg-angle), transparent 70%, #fff, transparent 100%),
+    linear-gradient(145deg, rgba(255,255,255,.35), rgba(255,255,255,.04) 35%,
+                    rgba(255,255,255,.04) 65%, rgba(255,255,255,.22));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: lg-spin 4s ease-in-out infinite;
+}
+
+/* Reflexo suave da mesma luz dentro do vidro */
+.lg-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(from var(--lg-angle), transparent 65%, rgba(255,255,255,.16), transparent 100%);
+  filter: blur(30px);
+  animation: lg-spin 4s ease-in-out infinite;
+}
+
+@keyframes lg-spin { to { --lg-angle: 405deg; } }
+
+/* ===== Página: fundo preto com brilhos ===== */
 .zr-shell--login {
-  --login-gold: #e6c364;
-  --login-gold-soft: #efd9a8;
-  background: #000 url('/zenith-login-bg.jpg') center top / cover no-repeat;
+  --login-gold: #ffffff;
+  --login-gold-soft: rgba(255, 255, 255, 0.86);
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255,255,255,.20), transparent 28%),
+    radial-gradient(circle at 85% 72%, rgba(255,255,255,.14), transparent 32%),
+    radial-gradient(circle at 55% 100%, rgba(140,150,170,.18), transparent 40%),
+    #000;
   border-left: 0;
   border-right: 0;
+}
+
+html[data-theme="light"] .zr-shell.zr-shell--login {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255,255,255,.20), transparent 28%),
+    radial-gradient(circle at 85% 72%, rgba(255,255,255,.14), transparent 32%),
+    radial-gradient(circle at 55% 100%, rgba(140,150,170,.18), transparent 40%),
+    #000;
 }
 
 .zr-shell--login::before {
@@ -1439,57 +1523,89 @@
 }
 
 .zr-shell--login .zr-app--login {
-  justify-content: flex-start;
-  padding: 6px 20px 28px;
+  justify-content: center;
+  align-items: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 .zr-shell--login .login-main {
-  padding-top: 8px;
-}
-
-.login-hero {
-  position: relative;
   width: 100%;
-  padding: 2px 2px 18px;
+  align-items: center;
+  padding: 0;
 }
 
+/* O cartão cresce para caber todo o login do Zenith */
+.login-hero.lg-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  flex: 0 0 auto;
+  width: min(315px, 100%);
+  min-height: 420px;
+  padding: 28px;
+  border-radius: 34px;
+}
+
+/* Logo (o vídeo do emblema ocupa o mosaico de vidro do lg-logo) */
 .login-emblem {
   display: flex;
+  align-items: center;
   justify-content: center;
+  width: 65px;
+  height: 65px;
+  flex: none;
   margin: 0 auto 2px;
+  border-radius: 21px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.02) 50%, rgba(0,0,0,.35));
+  box-shadow:
+    inset 0 1.5px 1px rgba(255,255,255,.65),
+    inset 0 -1.5px 1px rgba(255,255,255,.22),
+    inset 0 0 14px rgba(255,255,255,.10),
+    0 10px 22px rgba(0,0,0,.55);
 }
 
 .login-emblem video {
-  width: 168px;
-  height: auto;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  border-radius: 21px;
   background: transparent;
-  filter: drop-shadow(0 0 28px rgba(230, 195, 100, 0.18));
+  filter: none;
 }
 
+html[data-theme="light"] .zr-shell--login .login-emblem video {
+  border-radius: 21px;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Kicker, título e subtítulo existentes no estilo do ficheiro */
 .login-kicker {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin: 2px 0 12px;
+  gap: 12px;
+  margin: 8px 0 0;
 }
 
 .login-kicker p {
   margin: 0;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.30em;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--login-gold-soft);
+  color: rgba(255, 255, 255, 0.5);
   white-space: nowrap;
 }
 
 .login-kicker span {
   height: 1px;
-  width: 62px;
+  width: 34px;
   flex: none;
-  background: linear-gradient(90deg, transparent, rgba(230, 195, 100, 0.55));
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35));
 }
 
 .login-kicker span:last-child {
@@ -1498,94 +1614,102 @@
 
 .login-title {
   margin: 0;
+  padding: 6px;
   text-align: center;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(32px, 9vw, 38px);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: #ffffff;
 }
 
 .login-subtitle {
-  margin: 12px auto 0;
+  margin: 0 auto;
   text-align: center;
-  font-size: 14px;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.62);
-  max-width: 330px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.5);
+  max-width: 100%;
 }
 
+/* Tabs (Entrar / Criar Conta / Recuperar) no estilo dos campos/botões */
 .login-tabs {
-  margin-top: 22px;
+  margin-top: 18px;
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 56px;
-  padding: 5px;
+  height: 46px;
+  padding: 4px;
   border-radius: 999px;
-  background: rgba(8, 8, 10, 0.58);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.18),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.65),
-    0 10px 24px rgba(0, 0, 0, 0.45);
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 
 .login-tab {
   flex: 1;
   min-width: 0;
-  height: 44px;
-  border-radius: 999px;
+  height: 38px;
   border: 0;
+  border-radius: 999px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.45);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: .3s;
+}
+
+.login-tab:hover {
+  color: #ffffff;
+}
+
+.login-tab:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .login-tab.is-active {
-  background: radial-gradient(140% 130% at 50% -10%, rgba(255, 255, 255, 0.22) 0%, rgba(44, 44, 50, 0.72) 50%, rgba(12, 12, 14, 0.92) 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.50);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.70);
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 55%, rgba(255,255,255,.09));
   box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.55),
-    inset 0 1px 1px rgba(255, 255, 255, 0.40);
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.35);
   color: #ffffff;
 }
 
 .login-tabs-sep {
   width: 1px;
-  height: 20px;
+  height: 18px;
   flex: none;
   background: rgba(255, 255, 255, 0.16);
 }
 
 .login-body {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .login-label {
   display: block;
-  margin: 0 0 10px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  margin: 0 0 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.66);
+  color: rgba(255, 255, 255, 0.5);
 }
 
+/* Cartões de papel (Passageiro / Motorista / Frota) */
 .login-role-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .login-role-card {
@@ -1593,163 +1717,228 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 94px;
-  padding: 0 6px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  background: radial-gradient(135% 120% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, rgba(18, 18, 22, 0.62) 60%, rgba(8, 8, 10, 0.82) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  gap: 5px;
+  height: 78px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 21px;
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 55%, rgba(255,255,255,.09));
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.16),
-    0 8px 18px rgba(0, 0, 0, 0.40);
-  color: rgba(255, 255, 255, 0.86);
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.82);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: .3s;
+}
+
+.login-role-card:hover {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 3px 6px rgba(255, 255, 255, 0.6),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.8),
+    0 0 8px rgba(255, 255, 255, 0.05);
+}
+
+.login-role-card:active {
+  transform: scale(.96);
+}
+
+.login-role-card:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .login-role-card .material-symbols-outlined {
-  font-size: 24px;
-  color: rgba(255, 255, 255, 0.88);
+  font-size: 21px;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .login-role-card.is-active {
-  border-color: rgba(230, 195, 100, 0.78);
-  background: radial-gradient(140% 130% at 50% -10%, rgba(230, 195, 100, 0.16) 0%, rgba(30, 26, 20, 0.64) 55%, rgba(8, 8, 10, 0.86) 100%);
+  background: rgba(255, 255, 255, 0.18);
   box-shadow:
-    0 0 20px rgba(230, 195, 100, 0.22),
-    0 0 0 1px rgba(230, 195, 100, 0.18),
-    inset 0 1px 1px rgba(255, 255, 255, 0.30);
+    inset 0 0 0 1px #ffffff,
+    0 0 14px rgba(255, 255, 255, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
   color: #ffffff;
 }
 
 .login-role-card.is-active .material-symbols-outlined {
-  color: var(--login-gold-soft);
+  color: #ffffff;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
+/* Campos = .lg-input (o invólucro faz de campo, com ícone e botão do olho) */
 .login-field {
   position: relative;
   display: flex;
   align-items: center;
-  height: 56px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(16, 16, 20, 0.56);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  height: 42px;
+  border: 0;
+  border-radius: 21px;
+  background: rgba(255, 255, 255, 0.07);
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.55),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.07),
-    0 8px 20px rgba(0, 0, 0, 0.35);
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: box-shadow .3s, background .3s;
 }
 
 .login-field:focus-within {
-  border-color: rgba(230, 195, 100, 0.55);
+  background: rgba(255, 255, 255, 0.11);
   box-shadow:
-    0 0 18px rgba(230, 195, 100, 0.14),
-    inset 0 1px 2px rgba(0, 0, 0, 0.55);
+    inset 0 0 0 1px #ffffff,
+    0 0 14px rgba(255, 255, 255, 0.18);
 }
 
 .login-field-icon {
   position: absolute;
-  left: 16px;
-  font-size: 22px;
-  color: rgba(255, 255, 255, 0.72);
+  left: 14px;
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.55);
   pointer-events: none;
 }
 
 .login-input {
   width: 100%;
   height: 100%;
-  padding: 0 16px 0 50px;
+  padding: 0 14px 0 40px;
   border: 0;
+  border-radius: 21px;
+  outline: none;
   background: transparent;
+  font: inherit;
+  font-size: 16px; /* evita o zoom automático no iPhone */
   color: #ffffff;
-  font-family: inherit;
-  font-size: 15px;
-  outline: 0;
+  text-overflow: ellipsis;
 }
 
 .login-input::placeholder {
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .login-input--password {
-  padding-right: 50px;
+  padding-right: 44px;
 }
 
 .login-eye {
   position: absolute;
-  right: 8px;
-  width: 40px;
-  height: 40px;
+  right: 4px;
+  width: 34px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
+  transition: .3s;
+}
+
+.login-eye:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.login-eye:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .login-eye .material-symbols-outlined {
-  font-size: 21px;
+  font-size: 19px;
+}
+
+/* Botões = .lg-button (CTA, Google e botões extra do login) */
+.login-cta,
+.login-google,
+.zr-shell--login .login-form .zr-button {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 21px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffffff;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 55%, rgba(255,255,255,.09));
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: .3s;
+}
+
+.login-cta:hover,
+.login-google:hover,
+.zr-shell--login .login-form .zr-button:hover {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 3px 6px rgba(255, 255, 255, 0.6),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.8),
+    0 0 8px rgba(255, 255, 255, 0.05);
+}
+
+.login-cta:active,
+.login-google:active,
+.zr-shell--login .login-form .zr-button:active {
+  transform: scale(.96);
+}
+
+.login-cta:focus-visible,
+.login-google:focus-visible,
+.zr-shell--login .login-form .zr-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.login-cta:disabled,
+.login-google:disabled,
+.zr-shell--login .login-form .zr-button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .login-cta {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 58px;
-  margin-top: 2px;
-  padding: 0 52px;
-  border-radius: 999px;
-  border: 1px solid rgba(230, 195, 100, 0.62);
-  background: radial-gradient(140% 140% at 50% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(16, 16, 18, 0.68) 45%, rgba(5, 5, 6, 0.92) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow:
-    0 0 22px rgba(230, 195, 100, 0.20),
-    0 10px 24px rgba(0, 0, 0, 0.60),
-    inset 0 1px 1px rgba(255, 255, 255, 0.32),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.70);
-  transition: all 0.2s ease;
+  margin-top: 5px;
+  white-space: nowrap;
 }
 
 .login-cta .material-symbols-outlined {
-  position: absolute;
-  right: 20px;
-  font-size: 24px;
+  font-size: 18px;
   color: #ffffff;
 }
 
-.login-cta:active { transform: scale(0.99); }
-.login-cta:disabled { opacity: 0.6; }
+.login-google svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
 
 .login-or {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .login-or span {
@@ -1764,44 +1953,81 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.52);
+  color: rgba(255, 255, 255, 0.5);
 }
-
-.login-google {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 54px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: radial-gradient(130% 120% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, rgba(20, 20, 24, 0.66) 60%, rgba(8, 8, 10, 0.88) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    0 8px 18px rgba(0, 0, 0, 0.45);
-}
-
-.login-google svg { flex: none; }
-.login-google:active { transform: scale(0.99); }
 
 .login-body .zr-copy {
-  color: rgba(255, 255, 255, 0.60);
-  font-size: 13px;
-  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  line-height: 1.7;
   margin: 0;
 }
 
-.login-body .zr-alert-box { margin-bottom: 16px; }
+/* Alertas existentes no estilo do vidro */
+.login-body .zr-alert-box {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.login-body .zr-alert-box--danger {
+  background: rgba(235, 67, 53, 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgba(235, 67, 53, 0.45),
+    inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.login-body .zr-alert-box--success {
+  background: rgba(52, 168, 83, 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgba(52, 168, 83, 0.45),
+    inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.login-body .zr-alert-box .zr-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Botão de tema no mesmo vidro dos botões */
+.zr-shell.zr-shell--login .zr-theme-fab {
+  border: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 55%, rgba(255,255,255,.09));
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+
+.zr-shell.zr-shell--login .zr-theme-fab:hover {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 3px 6px rgba(255, 255, 255, 0.6),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.8),
+    0 0 8px rgba(255, 255, 255, 0.05);
+}
+
+.zr-shell.zr-shell--login .zr-theme-fab:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.zr-shell.zr-shell--login .zr-theme-fab:active {
+  transform: scale(.96);
+}
+
+.zr-shell.zr-shell--login .zr-theme-fab:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
