@@ -51,6 +51,8 @@ import { startKazeLiveSession, primeKazeAudio, disposePrimedKazeAudio } from '..
 
 interface KazeMascotProps {
   role:            UserRole;
+  /** Conta admin real (email allowlist) — o papel efectivo é passageiro. */
+  isAdmin?:        boolean;
   rideStatus:      RideStatus;
   dataSaver:       boolean;
   userName?:       string;
@@ -158,6 +160,7 @@ let kazeArranquesLive = 0;
 
 const KazeMascot: React.FC<KazeMascotProps> = ({
   role,
+  isAdmin = false,
   rideStatus,
   dataSaver,
   userName,
@@ -267,6 +270,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       userId,
       userName: userName || undefined,
       userRole: role,
+      isAdmin,
       userLocation: coords,
       userAddress: address || undefined,
       userDistrict: district,
@@ -284,7 +288,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       currentScreen: typeof window !== 'undefined' ? window.location.pathname : '/',
       pendingAction: pendingActionRef.current,
     };
-  }, [userId, role, userName, liveGpsCoords, liveGpsAddress, userAddress, userDistrict, userLocation, rideStatus, activeRide, recentRides, pendingAction]);
+  }, [userId, role, isAdmin, userName, liveGpsCoords, liveGpsAddress, userAddress, userDistrict, userLocation, rideStatus, activeRide, recentRides, pendingAction]);
 
   // Histórico recente (5 viagens) para o Kaze responder "qual foi a minha última corrida?"
   useEffect(() => {
@@ -307,7 +311,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
     })();
     return () => { mounted = false; };
   }, [userId]);
-  const executeActionRef = useRef<((action: KazeProposedAction) => Promise<void>) | null>(null);
+  const executeActionRef = useRef<((action: KazeProposedAction) => Promise<{ ok: boolean; message?: string }>) | null>(null);
   const scrollRef        = useRef<HTMLDivElement>(null);
   const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioCaptureRef  = useRef<KazeAudioCapture | null>(null);
@@ -411,14 +415,15 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
   }, [rideStatus, dataSaver, role, userName, isOpen]);
 
   // ── Executar Acção no App (Disparada pelo utilizador ou confirmada pela IA) ─
-  const executeAppAction = useCallback(async (action: KazeProposedAction) => {
+  const executeAppAction = useCallback(async (action: KazeProposedAction): Promise<{ ok: boolean; message?: string }> => {
     setActionExecuting(true);
+    let execResult: { ok: boolean; message?: string } = { ok: true };
     try {
       switch (action.type) {
         case 'REQUEST_RIDE': {
           if (!onRequestRide) {
             showToast('Pedido de corrida indisponível nesta tela.', 'error');
-            return;
+            return execResult;
           }
           const d = action.data;
           await onRequestRide(
@@ -451,7 +456,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
         case 'SCHEDULE_RIDE': {
           if (!userId) {
             showToast('Inicia sessão para agendar uma corrida.', 'info');
-            return;
+            return execResult;
           }
           const s = action.data;
           const { error: dbError } = await supabase.from('scheduled_rides').insert({
@@ -468,7 +473,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
 
           if (dbError) {
             showToast(`Erro ao agendar: ${dbError.message}`, 'error');
-            return;
+            return execResult;
           }
 
           setPendingAction(null);
@@ -487,7 +492,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
         case 'CREATE_CONTRACT': {
           if (!userId) {
             showToast('Inicia sessão para criar um contrato.', 'info');
-            return;
+            return execResult;
           }
           const c = action.data;
           const destAddress = c.destinationAddress || c.address || 'Luanda';
@@ -515,7 +520,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
 
           if (dbError) {
             showToast(`Erro ao criar contrato: ${dbError.message}`, 'error');
-            return;
+            return execResult;
           }
 
           setPendingAction(null);
@@ -568,7 +573,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           const message = String(action.data?.message ?? '');
           if (!phone) {
             showToast('Número em falta para a chamada.', 'error');
-            return;
+            return execResult;
           }
           const res = await callPhoneNumber({
             phoneNumber: phone,
@@ -577,15 +582,18 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           });
           setPendingAction(null);
           if (res.success) {
+            execResult = { ok: true };
             const okText = `📞 Chamada iniciada para **${phone}**.`;
             setMessages(prev => [...prev, { role: 'model', text: okText }]);
             if (voiceEnabled) await kazeSpeak(`A ligar para ${phone}.`);
             showToast(`A ligar para ${phone}...`, 'success');
           } else {
-            const errText = `❌ Não consegui ligar para ${phone}: ${res.message ?? res.reason ?? 'erro'}.`;
+            const motivo = res.message ?? res.reason ?? 'erro';
+            execResult = { ok: false, message: motivo };
+            const errText = `❌ Não consegui ligar para ${phone}: ${motivo}.`;
             setMessages(prev => [...prev, { role: 'model', text: errText }]);
             if (voiceEnabled) await kazeSpeak('Não consegui completar a chamada.');
-            showToast(res.message ?? 'Falha ao ligar.', 'error');
+            showToast(motivo, 'error');
           }
           break;
         }
@@ -593,9 +601,11 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
     } catch (err: any) {
       console.error('[KazeMascot] Erro ao executar acção:', err);
       showToast('Ocorreu um erro ao processar a acção.', 'error');
+      execResult = { ok: false, message: err?.message ?? 'Erro ao processar a acção.' };
     } finally {
       setActionExecuting(false);
     }
+    return execResult;
   }, [onRequestRide, onCancelRide, onNavigate, userId, voiceEnabled, showToast]);
 
   // Manter os refs da sessão Live apontados ao render mais recente.
@@ -714,6 +724,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           userId,
           userName: userName || undefined,
           userRole: role,
+          isAdmin,
           userLocation: effectiveCoords,
           userAddress: effectiveAddress || undefined,
           userDistrict: effectiveDistrict,
@@ -745,7 +756,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
             const retry = await kazeAppAgent.processUserMessage(
               '[SISTEMA: estás DENTRO da app Zenith Ride; podes pedir corridas com request_ride. Nunca digas que não tens acesso a aplicativos de transporte.] ' + userText,
               {
-                userId, userName: userName || undefined, userRole: role,
+                userId, userName: userName || undefined, userRole: role, isAdmin,
                 userLocation: effectiveCoords, userAddress: effectiveAddress || undefined,
                 userDistrict: effectiveDistrict,
                 hasActiveRide: rideStatus !== RideStatus.IDLE,
@@ -1105,6 +1116,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           userId,
           userName: userName || undefined,
           userRole: role,
+          isAdmin,
           userLocation: liveGpsCoords || userLocation || null,
           userAddress: liveGpsAddress || userAddress || undefined,
           userDistrict,
@@ -1304,6 +1316,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
     const toolContext = {
       userId,
       userRole: role,
+      isAdmin,
       userName,
       userLocation: effectiveCoords,
       userAddress: effectiveAddress,
@@ -1365,8 +1378,13 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
               if (KAZE_CONFIRM_RE.test(clean) && clean.length <= 24) {
                 pendingActionRef.current = null;
                 justExecutedRef.current = { type: pendingNow.type, at: Date.now() };
-                void executeActionRef.current?.({ ...pendingNow, status: 'confirmed' });
-                kazeLiveRef.current?.sendText('[SISTEMA] Acção confirmada e executada com sucesso. Diz ao utilizador numa frase que já está feito. Não voltes a chamar ferramentas.');
+                void executeActionRef.current?.({ ...pendingNow, status: 'confirmed' }).then((exec) => {
+                  if (exec && exec.ok === false) {
+                    kazeLiveRef.current?.sendText(`[SISTEMA] A acção FALHOU: ${exec.message ?? 'erro desconhecido'}. Diz ao utilizador a verdade, em uma frase, e não digas que foi feito.`);
+                  } else {
+                    kazeLiveRef.current?.sendText('[SISTEMA] Acção confirmada e executada com sucesso. Diz ao utilizador numa frase que já está feito. Não voltes a chamar ferramentas.');
+                  }
+                });
                 return;
               }
             }
@@ -1430,7 +1448,16 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                 return { ok: true, actionStatus: 'confirmed', summary: 'Acção já confirmada e executada.', sayToUser: 'Confirmado! Já está feito.' };
               }
               if (pendingNow && pendingNow.status === 'pending' && TOOL_ACTION_TYPE[name] === pendingNow.type) {
-                await executeActionRef.current?.({ ...pendingNow, status: 'confirmed' });
+                const exec = await executeActionRef.current?.({ ...pendingNow, status: 'confirmed' });
+                if (exec && exec.ok === false) {
+                  return {
+                    ok: false,
+                    actionStatus: 'failed',
+                    summary: exec.message ?? 'Não foi possível completar a acção.',
+                    sayToUser: `Não consegui completar: ${exec.message ?? 'erro'}.`,
+                    instruction: 'Diz ao utilizador a verdade em uma frase. Não digas que foi feito.',
+                  };
+                }
                 return {
                   ok: true,
                   actionStatus: 'confirmed',
@@ -1450,7 +1477,16 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                 if (isSameType) {
                   // O modelo repetiu a chamada depois de o utilizador dizer
                   // "sim" → é uma confirmação explícita. Executar.
-                  await executeActionRef.current?.({ ...action, status: 'confirmed' });
+                  const exec = await executeActionRef.current?.({ ...action, status: 'confirmed' });
+                  if (exec && exec.ok === false) {
+                    return {
+                      ok: false,
+                      actionStatus: 'failed',
+                      summary: exec.message ?? 'Não foi possível completar a acção.',
+                      sayToUser: `Não consegui completar: ${exec.message ?? 'erro'}.`,
+                      instruction: 'Diz ao utilizador a verdade em uma frase. Não digas que foi feito.',
+                    };
+                  }
                   return {
                     ok: true,
                     actionStatus: 'confirmed',
@@ -1562,7 +1598,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
       setLiveConnecting(false);
       arranqueLiveRef.current = false;
     }
-  }, [userId, role, liveGpsAddress, liveGpsCoords, userLocation, rideStatus, activeRide?.destination, activeRide?.driverName, activeRide?.origin, activeRide?.priceKz, activeRide?.status, isLive, mode, userAddress, userDistrict, userName]);
+  }, [userId, role, isAdmin, liveGpsAddress, liveGpsCoords, userLocation, rideStatus, activeRide?.destination, activeRide?.driverName, activeRide?.origin, activeRide?.priceKz, activeRide?.status, isLive, mode, userAddress, userDistrict, userName]);
 
   /** Sintoniza o motor de voz escolhido. */
   const startVoiceSession = async () => {

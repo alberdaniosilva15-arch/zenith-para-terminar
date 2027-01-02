@@ -255,6 +255,8 @@ export interface ContextoDeVoz {
 export interface ContextoDoAgente extends ContextoDeVoz {
   userId?: string;
   userRole?: string;
+  /** Conta admin real (email allowlist) — o KazeMascot recebe papel "passageiro". */
+  isAdmin?: boolean;
   pendingAction?: KazeProposedAction | null;
 }
 
@@ -429,6 +431,28 @@ export class KazeAppAgent {
           action: { ...context.pendingAction, status: 'cancelled' },
           speakText: 'Cancelado. Qualquer coisa avisa.',
         };
+      }
+    }
+
+    // ── 1b. Admin: "liga para +244..." resolvido deterministicamente ─────────
+    // O modelo de texto às vezes responde "não consigo fazer chamadas" em vez
+    // de emitir a tool. Para o admin, um comando explícito de chamada com
+    // número resolve-se aqui, sem depender do modelo.
+    if (context.isAdmin) {
+      const m = trimmed.match(/\b(liga|ligar|telefona|telefonar|chama|chamar)\b/i);
+      const p = trimmed.match(/(\+?\d[\d\s\-().]{7,}\d)/);
+      if (m && p) {
+        const phone = (p[1] ?? '').replace(/[().]/g, '').replace(/\s+/g, ' ').trim();
+        const msgMatch = trimmed.match(/(?:diz(?:er)?(?:\s+que)?|mensagem|fala(?:r)?(?:\s+que)?)\s+(.+)$/i);
+        const message = msgMatch?.[1]?.trim() ?? '';
+        const resolved = await this._resolveToolAction(
+          'call_phone_number',
+          { phone_number: phone, message, purpose: 'kaze_admin' },
+          '',
+          context,
+          trimmed,
+        );
+        if (resolved) return resolved;
       }
     }
 

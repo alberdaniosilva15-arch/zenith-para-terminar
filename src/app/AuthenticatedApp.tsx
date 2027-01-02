@@ -319,6 +319,7 @@ export default function AuthenticatedApp() {
           <Suspense fallback={null}>
             <KazeMascot
               role={effectiveRole}
+              isAdmin={role === UserRole.ADMIN}
               rideStatus={ride.status}
               activeRide={ride.status !== RideStatus.IDLE ? {
                 status: ride.status,
