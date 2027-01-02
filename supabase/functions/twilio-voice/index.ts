@@ -631,18 +631,13 @@ async function handleCallNumber(req: Request, admin: ReturnType<typeof createCli
   const esc = (v: string) =>
     v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-  // Créditos: mensagem única (mais curta), toca no máximo 10 s e a chamada
-  // é cortada na Twilio aos 15 s depois de atendida.
-  const fala = esc(customMessage || 'Chamada da Zenith Ride. O administrador pediu para te contactar.');
-  const twiml =
-    `<?xml version="1.0" encoding="UTF-8"?><Response>` +
-    `<Say language="pt-PT" voice="${esc(TWILIO_VOICE)}">${fala}</Say>` +
-    `<Hangup/></Response>`;
-
+  // Créditos: mensagem única, toca no máximo 10 s e corta aos 15 s depois de
+  // atendida. Usa `Url` (como o twilio-demo-call que funcionou ontem) em vez
+  // de `Twiml` inline — foi o caminho comprovado a tocar no telemóvel.
   const params = new URLSearchParams();
   params.set('To', target);
   params.set('From', TWILIO_FROM);
-  params.set('Twiml', twiml);
+  params.set('Url', `${FN_URL}?action=outbound_voice&call_id=${rowId}`);
   params.set('Timeout', '10');
   params.set('TimeLimit', '15');
   params.set('StatusCallback', `${FN_URL}?action=outbound_status&call_id=${rowId}`);
@@ -689,7 +684,21 @@ async function handleCallNumber(req: Request, admin: ReturnType<typeof createCli
   });
 }
 
-async function handleOutboundStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
+async function handleOutboundVoice(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
+  const { data } = await admin
+    .from('admin_outbound_calls')
+    .select('message')
+    .eq('id', callId)
+    .maybeSingle();
+  const msg = String((data as { message?: string | null } | null)?.message ?? '').trim()
+    || 'Chamada da Zenith Ride. O administrador pediu para te contactar.';
+  const fala = xmlEscape(msg.slice(0, 500));
+  return twiml(
+    `<Say language="pt-PT" voice="${xmlEscape(TWILIO_VOICE)}">${fala}</Say><Hangup/>`,
+  );
+}
+
+async function handleOutboundStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
   const params = new URLSearchParams(await req.text());
   if (!(await twilioSignatureValid(req, params, req.url))) {
     return new Response('invalid signature', { status: 403 });
@@ -735,6 +744,7 @@ Deno.serve(async (req) => {
     if (action === 'diag') return await handleDiag(req, admin);
     if (action === 'call_number') return await handleCallNumber(req, admin);
     if (action === 'outbound_status') return await handleOutboundStatus(req, callId, admin);
+    if (action === 'outbound_voice') return await handleOutboundVoice(req, callId, admin);
     return json({ success: false, reason: 'unknown_action' }, 404);
   } catch (err) {
     console.error('[twilio-voice] erro inesperado:', err);
