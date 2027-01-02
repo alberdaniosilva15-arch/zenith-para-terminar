@@ -1192,13 +1192,10 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
       }
 
       case 'call_phone_number': {
-        const isAdmin = context.userRole === 'admin';
-        if (!isAdmin) {
-          return {
-            text: 'Só o administrador pode pedir chamadas para números específicos, mano.',
-            speakText: 'Só o administrador pode pedir chamadas.',
-          };
-        }
+        // A permissão é validada NO SERVIDOR (twilio-voice: allowlist
+        // alberdaniosilva15@gmail.com + role admin). O KazeMascot recebe o
+        // papel "passageiro" para contas admin, por isso não se corta aqui —
+        // caso contrário o próprio admin era bloqueado no cliente.
         const rawPhone = String(args.phone_number ?? args.phone ?? '').trim();
         const digits = rawPhone.replace(/\D/g, '');
         if (digits.length < 9) {
