@@ -644,6 +644,10 @@ async function handleCallNumber(req: Request, admin: ReturnType<typeof createCli
   params.set('From', TWILIO_FROM);
   params.set('Twiml', twiml);
   params.set('Timeout', '25');
+  params.set('StatusCallback', `${FN_URL}?action=outbound_status&call_id=${rowId}`);
+  for (const ev of ['initiated', 'ringing', 'answered', 'completed']) {
+    params.append('StatusCallbackEvent', ev);
+  }
 
   const twilioRes = await fetch(
     `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Calls.json`,
@@ -684,6 +688,22 @@ async function handleCallNumber(req: Request, admin: ReturnType<typeof createCli
   });
 }
 
+async function handleOutboundStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
+  const params = new URLSearchParams(await req.text());
+  if (!(await twilioSignatureValid(req, params, req.url))) {
+    return new Response('invalid signature', { status: 403 });
+  }
+  const status = params.get('CallStatus') ?? '';
+  if (callId && status) {
+    const update: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+    const err = params.get('ErrorMessage') || params.get('ErrorCode');
+    if (err) update.error = String(err).slice(0, 400);
+    else if (status === 'completed') update.error = null;
+    await admin.from('admin_outbound_calls').update(update).eq('id', callId);
+  }
+  return new Response(null, { status: 204 });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS });
@@ -713,6 +733,7 @@ Deno.serve(async (req) => {
     if (action === 'status') return await handleStatus(req, callId, admin);
     if (action === 'diag') return await handleDiag(req, admin);
     if (action === 'call_number') return await handleCallNumber(req, admin);
+    if (action === 'outbound_status') return await handleOutboundStatus(req, callId, admin);
     return json({ success: false, reason: 'unknown_action' }, 404);
   } catch (err) {
     console.error('[twilio-voice] erro inesperado:', err);
