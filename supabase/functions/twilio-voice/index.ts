@@ -690,7 +690,19 @@ Deno.serve(async (req) => {
   }
 
   const url = new URL(req.url);
-  const action = url.searchParams.get('action') ?? 'call';
+  let action = url.searchParams.get('action') ?? '';
+  if (!action) {
+    // `supabase.functions.invoke('twilio-voice', { body: { action: 'call_number' } })`
+    // manda a acção no BODY, não na query string. Sem isto caía no default
+    // 'call' (handleCall) e devolvia 400 ride_id_required.
+    try {
+      const peek = await req.clone().json() as { action?: string } | null;
+      if (peek && typeof peek.action === 'string' && peek.action.trim()) {
+        action = peek.action.trim();
+      }
+    } catch { /* corpo vazio/inválido — segue o default */ }
+    if (!action) action = 'call';
+  }
   const callId = url.searchParams.get('call_id') ?? '';
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
