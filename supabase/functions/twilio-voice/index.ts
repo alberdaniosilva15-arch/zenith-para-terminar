@@ -34,6 +34,9 @@ const OUTBOUND_MAX_PER_HOUR = 5;
 const OUTBOUND_MIN_INTERVAL_MS = 20_000;
 
 const FN_URL = `${SUPABASE_URL}/functions/v1/twilio-voice`;
+// Token simples para o StatusCallback (a validação de assinatura Twilio falhava
+// atrás do proxy do Supabase — 403 — e o estado ficava 'queued' para sempre).
+const OUTBOUND_CB_TOKEN = btoa(SERVICE_ROLE_KEY).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
 const MAX_TURNS = 6;
 
 const CORS = {
@@ -640,7 +643,7 @@ async function handleCallNumber(req: Request, admin: ReturnType<typeof createCli
   params.set('Url', `${FN_URL}?action=outbound_voice&call_id=${rowId}`);
   params.set('Timeout', '10');
   params.set('TimeLimit', '15');
-  params.set('StatusCallback', `${FN_URL}?action=outbound_status&call_id=${rowId}`);
+  params.set('StatusCallback', `${FN_URL}?action=outbound_status&call_id=${rowId}&k=${encodeURIComponent(OUTBOUND_CB_TOKEN)}`);
   for (const ev of ['initiated', 'ringing', 'answered', 'completed']) {
     params.append('StatusCallbackEvent', ev);
   }
@@ -700,8 +703,9 @@ async function handleOutboundVoice(req: Request, callId: string, admin: ReturnTy
 
 async function handleOutboundStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
   const params = new URLSearchParams(await req.text());
-  if (!(await twilioSignatureValid(req, params, req.url))) {
-    return new Response('invalid signature', { status: 403 });
+  const k = new URL(req.url).searchParams.get('k') ?? '';
+  if (k !== OUTBOUND_CB_TOKEN) {
+    return new Response('forbidden', { status: 403 });
   }
   const status = params.get('CallStatus') ?? '';
   if (callId && status) {
