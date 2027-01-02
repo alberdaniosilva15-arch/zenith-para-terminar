@@ -631,11 +631,11 @@ async function handleCallNumber(req: Request, admin: ReturnType<typeof createCli
   const esc = (v: string) =>
     v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-  const fala = esc(customMessage || 'Chamada da Zenith Ride. O administrador pediu para te contactar. Por favor, atende e ouve a mensagem.');
+  // Créditos: mensagem única (mais curta), toca no máximo 10 s e a chamada
+  // é cortada na Twilio aos 15 s depois de atendida.
+  const fala = esc(customMessage || 'Chamada da Zenith Ride. O administrador pediu para te contactar.');
   const twiml =
     `<?xml version="1.0" encoding="UTF-8"?><Response>` +
-    `<Say language="pt-PT" voice="${esc(TWILIO_VOICE)}">${fala}</Say>` +
-    `<Pause length="1"/>` +
     `<Say language="pt-PT" voice="${esc(TWILIO_VOICE)}">${fala}</Say>` +
     `<Hangup/></Response>`;
 
@@ -643,7 +643,8 @@ async function handleCallNumber(req: Request, admin: ReturnType<typeof createCli
   params.set('To', target);
   params.set('From', TWILIO_FROM);
   params.set('Twiml', twiml);
-  params.set('Timeout', '25');
+  params.set('Timeout', '10');
+  params.set('TimeLimit', '15');
   params.set('StatusCallback', `${FN_URL}?action=outbound_status&call_id=${rowId}`);
   for (const ev of ['initiated', 'ringing', 'answered', 'completed']) {
     params.append('StatusCallbackEvent', ev);
