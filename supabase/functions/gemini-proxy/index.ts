@@ -289,6 +289,121 @@ function buildKazeContextBlock(kazeContext: unknown): string {
   return `\n\n═══ CONTEXTO REAL AGORA (não inventar) ═══\n${lines.join('\n')}`;
 }
 
+// ── Ferramentas do Kaze para o Gemini Live (trancadas no token efémero) ─────
+// ⚠️ O `liveConnectConstraints` tranca TODOS os campos do LiveConnectConfig:
+// o systemInstruction e as tools que o cliente enviava eram ignorados. Agora
+// vão aqui, no servidor, dentro do token — o modelo sabe que está na app e
+// recebe as ferramentas reais desde o primeiro segundo.
+function buildLiveTools(role: string, isAdminCaller: boolean) {
+  const decls: Record<string, unknown>[] = [
+    {
+      name: 'request_ride',
+      description: 'Pede uma corrida no app para o passageiro em Luanda, Angola.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          origin: { type: Type.STRING, description: 'Origem em Luanda (vazio = localização actual)' },
+          destination: { type: Type.STRING, description: 'Destino em Luanda' },
+          vehicle_type: { type: Type.STRING, enum: ['standard', 'moto', 'comfort', 'xl'] },
+        },
+        required: ['destination'],
+      },
+    },
+    {
+      name: 'schedule_ride',
+      description: 'Agenda uma corrida futura em Luanda.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          origin: { type: Type.STRING },
+          destination: { type: Type.STRING },
+          date: { type: Type.STRING, description: 'YYYY-MM-DD, hoje ou amanhã' },
+          time: { type: Type.STRING, description: 'HH:MM' },
+          vehicle_type: { type: Type.STRING, enum: ['standard', 'moto', 'comfort', 'xl'] },
+        },
+        required: ['destination', 'time'],
+      },
+    },
+    {
+      name: 'create_contract',
+      description: 'Cria um contrato de transporte frequente (escolar, familiar ou corporativo).',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          contract_type: { type: Type.STRING, enum: ['school', 'family', 'corporate'] },
+          title: { type: Type.STRING },
+          destination_address: { type: Type.STRING },
+          time_start: { type: Type.STRING },
+          time_end: { type: Type.STRING },
+          origin_address: { type: Type.STRING },
+          contact_name: { type: Type.STRING },
+          contact_phone: { type: Type.STRING },
+        },
+        required: ['contract_type', 'destination_address', 'time_start', 'time_end'],
+      },
+    },
+    {
+      name: 'check_balance',
+      description: 'Consulta o saldo da carteira Zenith do utilizador.',
+      parameters: { type: Type.OBJECT, properties: {} },
+    },
+    {
+      name: 'get_current_ride',
+      description: 'Estado real da corrida activa do utilizador.',
+      parameters: { type: Type.OBJECT, properties: {} },
+    },
+    {
+      name: 'get_ride_history',
+      description: 'Histórico recente de viagens do utilizador.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: { limit: { type: Type.NUMBER } },
+      },
+    },
+    {
+      name: 'navigate_app',
+      description: 'Navega para um ecrã da app Zenith Ride.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          screen: { type: Type.STRING, enum: ['social', 'wallet', 'rides', 'contrato', 'precos', 'profile', 'home'] },
+        },
+        required: ['screen'],
+      },
+    },
+    {
+      name: 'cancel_current_ride',
+      description: 'Cancela a corrida activa do utilizador.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: { reason: { type: Type.STRING } },
+      },
+    },
+  ];
+
+  if (role === 'driver' || role === 'fleet_owner') {
+    const disallowed = new Set(['request_ride', 'schedule_ride', 'create_contract']);
+    return [{ functionDeclarations: decls.filter((d) => !disallowed.has(String(d.name))) }];
+  }
+
+  if (isAdminCaller) {
+    decls.push({
+      name: 'call_phone_number',
+      description: 'Liga por telefone (Twilio) para um número específico. Só disponível para o administrador. Pede sempre confirmação antes.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          phone_number: { type: Type.STRING, description: 'Número no formato +244XXXXXXXXX ou 9 dígitos' },
+          message: { type: Type.STRING, description: 'Mensagem curta a dizer na chamada (opcional)' },
+        },
+        required: ['phone_number'],
+      },
+    });
+  }
+
+  return [{ functionDeclarations: decls }];
+}
+
 // =============================================================================
 // IP RATE LIMITING (camada adicional ao rate limit por user_id)
 // Objectivo: bloquear spam de múltiplas contas a partir do mesmo IP
@@ -534,7 +649,7 @@ Responde SEMPRE em JSON válido (sem markdown) com:
 {
   "thought": "pensamento curto",
   "text": "resposta curta em português de Angola",
-  "action": null ou { "name": "request_ride" | "schedule_ride" | "create_contract" | "get_ride_history" | "check_balance" | "get_current_ride" | "navigate_app" | "cancel_current_ride", "args": { ... } }
+  "action": null ou { "name": "request_ride" | "schedule_ride" | "create_contract" | "get_ride_history" | "check_balance" | "get_current_ride" | "navigate_app" | "cancel_current_ride" | "call_phone_number", "args": { ... } }
 }
 Não incluas acções em texto; se for uma acção no app usa sempre o campo action.
 Se o utilizador confirmar uma acção pendente, responde com action null e diz que está confirmado.`;
@@ -1207,20 +1322,56 @@ JSON: { text: string }`,
         //
         // A GEMINI_API_KEY NUNCA sai daqui. O que devolvemos ao browser é um
         // *ephemeral token*: curto, de uso único e travado ao modelo + config.
-        // Se for extraído do cliente, expira em minutos — ao contrário de uma
-        // API key, que daria acesso permanente a toda a conta.
         //
-        // Token fica travado (liveConnectConstraints) a:
-        //   • modelo  LIVE_MODEL (ver constante no topo do ficheiro)
-        //   • saída   AUDIO
-        //   • sessionResumption (necessário para reconectar a cada ~10 min)
-        // Assim o browser não pode alterar o modelo nem a configuração.
+        // ⚠️ `liveConnectConstraints` tranca TODOS os campos do config da
+        // sessão Live — o que o cliente mandar em `ai.live.connect({config})`
+        // é ignorado. Por isso o prompt (identidade Zenith Ride + contexto
+        // real), as ferramentas, a voz e as transcrições são trancados AQUI.
+        // Antes só iam responseModalities/sessionResumption e o Live
+        // comportava-se como um assistente genérico ("não consigo pedir táxi").
         // ----------------------------------------------------------------
         if (!GEMINI_API_KEY) {
           return err('Serviço de voz indisponível: chave do Gemini não configurada no servidor.', 503);
         }
 
         try {
+          const { kazeContext } = payload as { kazeContext?: unknown };
+          const ctx = (kazeContext && typeof kazeContext === 'object')
+            ? kazeContext as Record<string, unknown>
+            : {};
+          const role = String(ctx.userRole ?? ctx.role ?? 'passenger');
+          const allowedEmails = (Deno.env.get('KAZE_CALL_ALLOWLIST') ?? 'alberdaniosilva15@gmail.com')
+            .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+          const isAdminCaller =
+            allowedEmails.includes((user.email ?? '').trim().toLowerCase()) || role === 'admin';
+
+          const livePrompt = `${KAZE_SYSTEM_PROMPT}${buildKazeContextBlock(ctx)}
+
+═══ MODO VOZ AO VIVO (GEMINI LIVE) ═══
+- Estás numa chamada de VOZ em tempo real DENTRO da app Zenith Ride. Quem fala contigo está a usar a app agora.
+- Tens FERRAMENTAS REAIS ligadas a esta sessão: request_ride, schedule_ride, create_contract, check_balance, get_current_ride, get_ride_history, navigate_app, cancel_current_ride${isAdminCaller ? ', call_phone_number' : ''}.
+- Quando o utilizador disser "chama um táxi", "pede uma corrida", "leva-me a…" → chama request_ride com o destino (origem vazia = GPS actual). NUNCA digas que não conseguês pedir táxis: TU PEDES.
+- Quando o utilizador pedir para ligar a um número${isAdminCaller ? ' (admin) → chama call_phone_number com phone_number' : ''}.
+- Quando uma ferramenta devolver actionStatus "pending": lê o resumo e pede confirmação ("confirmas?"). Só depois de o utilizador confirmar é que a acção é executada.
+- Se a ferramenta devolver actionStatus "confirmed": diz numa frase que já está feito.
+- Se pedirem "quem és / o que é a Zenith Ride": explica que és o KAZE, assistente da Zenith Ride, app angolana de mobilidade em Luanda.
+- Não inventes preços, motoristas, ETAs nem localizações; usa as ferramentas/contexto.
+- Responde sempre em português de Angola, curto (1–3 frases), sem ler listas nem emojis.`;
+
+          const liveTools = buildLiveTools(role, isAdminCaller);
+          const liveConfig = {
+            responseModalities: ['AUDIO'],
+            sessionResumption: {},
+            systemInstruction: { parts: [{ text: livePrompt }] },
+            tools: liveTools,
+            speechConfig: {
+              languageCode: 'pt-PT',
+              voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } },
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+          };
+
           const expireTime = new Date(Date.now() + LIVE_TOKEN_TTL_MS).toISOString();
           const newSessionExpireTime = new Date(Date.now() + LIVE_SESSION_WINDOW_MS).toISOString();
 
@@ -1231,10 +1382,7 @@ JSON: { text: string }`,
               newSessionExpireTime,
               liveConnectConstraints: {
                 model: LIVE_MODEL,
-                config: {
-                  sessionResumption: {},
-                  responseModalities: ['AUDIO'],
-                },
+                config: liveConfig,
               },
             },
           });

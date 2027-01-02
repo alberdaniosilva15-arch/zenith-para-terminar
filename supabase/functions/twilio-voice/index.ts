@@ -25,6 +25,14 @@ const TWILIO_VOICE = Deno.env.get('TWILIO_VOICE') ?? 'Google.pt-PT-Wavenet-E';
 const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
 const GEMINI_MODEL = Deno.env.get('GEMINI_CHAT_MODEL') ?? 'gemini-2.5-flash';
 
+// Kaze admin: só estas contas podem pedir uma chamada para um número arbitrário.
+const KAZE_CALL_ALLOWLIST = (Deno.env.get('KAZE_CALL_ALLOWLIST') ?? 'alberdaniosilva15@gmail.com')
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+const OUTBOUND_MAX_PER_HOUR = 5;
+const OUTBOUND_MIN_INTERVAL_MS = 20_000;
+
 const FN_URL = `${SUPABASE_URL}/functions/v1/twilio-voice`;
 const MAX_TURNS = 6;
 
@@ -541,6 +549,141 @@ async function handleStatus(req: Request, callId: string, admin: ReturnType<type
   return new Response(null, { status: 204 });
 }
 
+// ── Kaze admin: ligar para um número específico ──────────────────────────────
+// Endpoint autenticado (JWT do utilizador). Só a allowlist (admin) pode pedir;
+// o browser nunca fala com o Twilio directamente nem conhece as credenciais.
+async function handleCallNumber(req: Request, admin: ReturnType<typeof createClient>): Promise<Response> {
+  if (!TWILIO_SID || !TWILIO_TOKEN || !TWILIO_FROM) {
+    return json({ success: false, reason: 'twilio_not_configured' }, 503);
+  }
+
+  const authHeader = req.headers.get('Authorization') ?? '';
+  const jwt = authHeader.replace(/^Bearer\s+/i, '');
+  if (!jwt) return json({ success: false, reason: 'not_authenticated' }, 401);
+
+  const userClient = createClient(SUPABASE_URL, ANON_KEY);
+  const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
+  if (userError || !userData?.user) {
+    return json({ success: false, reason: 'invalid_token' }, 401);
+  }
+  const callerId = userData.user.id;
+  const email = (userData.user.email ?? '').trim().toLowerCase();
+
+  if (!KAZE_CALL_ALLOWLIST.includes(email)) {
+    return json({ success: false, reason: 'not_allowed', message: 'Conta sem permissão para chamadas Kaze.' }, 403);
+  }
+
+  const { data: userRow } = await admin.from('users').select('role').eq('id', callerId).maybeSingle();
+  if ((userRow as { role?: string } | null)?.role !== 'admin') {
+    return json({ success: false, reason: 'not_admin' }, 403);
+  }
+
+  let body: { phone_number?: string; message?: string; purpose?: string } = {};
+  try { body = await req.json(); } catch { return json({ success: false, reason: 'invalid_body' }, 400); }
+
+  const target = normalizePhone(String(body.phone_number ?? ''));
+  const digits = target.replace(/\D/g, '');
+  if (!target || digits.length < 9) {
+    return json({ success: false, reason: 'invalid_phone' }, 400);
+  }
+
+  const customMessage = String(body.message ?? '').trim().slice(0, 500);
+  const purpose = String(body.purpose ?? 'kaze_admin').slice(0, 80);
+
+  // Rate limit por conta: máx 5/hora e intervalo mínimo entre chamadas.
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count } = await admin
+    .from('admin_outbound_calls')
+    .select('id', { count: 'exact', head: true })
+    .eq('requested_by', callerId)
+    .gte('created_at', oneHourAgo);
+  if (typeof count === 'number' && count >= OUTBOUND_MAX_PER_HOUR) {
+    return json({ success: false, reason: 'rate_limit', message: 'Limite de 5 chamadas por hora atingido.' }, 429);
+  }
+  const since = new Date(Date.now() - OUTBOUND_MIN_INTERVAL_MS).toISOString();
+  const { data: recent } = await admin
+    .from('admin_outbound_calls')
+    .select('id')
+    .eq('requested_by', callerId)
+    .gte('created_at', since)
+    .limit(1);
+  if (recent && recent.length > 0) {
+    return json({ success: false, reason: 'recent_call', message: 'Aguarda alguns segundos antes de ligar outra vez.' }, 429);
+  }
+
+  const { data: inserted, error: insertError } = await admin
+    .from('admin_outbound_calls')
+    .insert({
+      requested_by: callerId,
+      requested_email: email,
+      to_number: target,
+      message: customMessage || null,
+      purpose,
+      status: 'queued',
+    })
+    .select('id')
+    .single();
+  if (insertError || !inserted?.id) {
+    return json({ success: false, reason: 'db_insert_failed', detail: insertError?.message }, 500);
+  }
+  const rowId = (inserted as { id: string }).id;
+
+  const esc = (v: string) =>
+    v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  const fala = esc(customMessage || 'Chamada da Zenith Ride. O administrador pediu para te contactar. Por favor, atende e ouve a mensagem.');
+  const twiml =
+    `<?xml version="1.0" encoding="UTF-8"?><Response>` +
+    `<Say language="pt-PT" voice="${esc(TWILIO_VOICE)}">${fala}</Say>` +
+    `<Pause length="1"/>` +
+    `<Say language="pt-PT" voice="${esc(TWILIO_VOICE)}">${fala}</Say>` +
+    `<Hangup/></Response>`;
+
+  const params = new URLSearchParams();
+  params.set('To', target);
+  params.set('From', TWILIO_FROM);
+  params.set('Twiml', twiml);
+  params.set('Timeout', '25');
+
+  const twilioRes = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Calls.json`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${btoa(`${TWILIO_SID}:${TWILIO_TOKEN}`)}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: params.toString(),
+    },
+  );
+  const twilioJson = await twilioRes.json().catch(() => ({}));
+  if (!twilioRes.ok) {
+    const message = String((twilioJson as { message?: string })?.message ?? `twilio_error_${twilioRes.status}`);
+    await admin
+      .from('admin_outbound_calls')
+      .update({ status: 'failed', error: message.slice(0, 400), updated_at: new Date().toISOString() })
+      .eq('id', rowId);
+    return json({ success: false, reason: 'twilio_error', message }, 502);
+  }
+
+  await admin
+    .from('admin_outbound_calls')
+    .update({
+      twilio_sid: (twilioJson as { sid?: string })?.sid ?? null,
+      status: String((twilioJson as { status?: string })?.status ?? 'queued'),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', rowId);
+
+  return json({
+    success: true,
+    call_id: rowId,
+    sid: (twilioJson as { sid?: string })?.sid ?? null,
+    status: (twilioJson as { status?: string })?.status ?? 'queued',
+    to: target,
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS });
@@ -557,6 +700,7 @@ Deno.serve(async (req) => {
     if (action === 'gather') return await handleGather(req, callId, admin);
     if (action === 'status') return await handleStatus(req, callId, admin);
     if (action === 'diag') return await handleDiag(req, admin);
+    if (action === 'call_number') return await handleCallNumber(req, admin);
     return json({ success: false, reason: 'unknown_action' }, 404);
   } catch (err) {
     console.error('[twilio-voice] erro inesperado:', err);

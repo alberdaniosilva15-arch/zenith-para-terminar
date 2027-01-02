@@ -869,9 +869,9 @@ export const geminiService = {
   // ------------------------------------------------------------------
   // Token para Gemini Live API (voz)
   // ------------------------------------------------------------------
-  async getKazeLiveToken(): Promise<{ ephemeral_token: string }> {
+  async getKazeLiveToken(kazeContext?: unknown): Promise<{ ephemeral_token: string }> {
     try {
-      return await callProxy('get_live_token', {});
+      return await callProxy('get_live_token', { kazeContext });
     } catch (e: any) {
       console.error('[geminiService.getKazeLiveToken]', e);
       throw new Error(e?.message ?? 'Kaze Live não disponível no servidor.', { cause: e });
@@ -884,6 +884,10 @@ export const geminiService = {
   async connectKazeLive(callbacks: {
     onmessage: (msg: any) => void;
     onclose: () => void;
+    /** Contexto real fresco a cada fala (papel, corrida, localização, pendente). */
+    getContext?: () => any;
+    /** Resultado do agente (texto + eventual acção para o app executar). */
+    onAgentResult?: (result: any) => void;
   }): Promise<{ close: () => void }> {
     const voiceWindow = window as VoiceWindow;
     const SpeechRecognitionCtor = voiceWindow.SpeechRecognition ?? voiceWindow.webkitSpeechRecognition;
@@ -940,9 +944,29 @@ export const geminiService = {
       callbacks.onmessage({ type: 'transcript', text: transcript });
 
       try {
-        const response = await chat.sendMessage(transcript);
-        callbacks.onmessage({ type: 'response', text: response.text });
-        if (!closing) speakReply(response.text);
+        // ⚠️ O modo "Clássico" usava `createKazeChat()` sem contexto e SEM
+        // ferramentas — por isso não sabia que estava na app e não conseguia
+        // pedir táxis. Agora passa pelo MESMO agente operacional do chat/voz
+        // Live: contexto real + tool calling + execução no app.
+        let handledByAgent = false;
+        try {
+          const { kazeAppAgent } = await import('./kazeAppAgent');
+          const context = callbacks.getContext?.() ?? {};
+          const result = await kazeAppAgent.processUserMessage(transcript, context);
+          handledByAgent = true;
+          callbacks.onAgentResult?.(result);
+          callbacks.onmessage({ type: 'response', text: result?.text ?? '' });
+          const fala = result?.speakText || result?.text || '';
+          if (fala && !closing) await speakReply(fala);
+        } catch (agentErr) {
+          console.warn('[geminiService] Agente clássico falhou, a usar chat simples:', agentErr);
+        }
+
+        if (!handledByAgent) {
+          const response = await chat.sendMessage(transcript);
+          callbacks.onmessage({ type: 'response', text: response.text });
+          if (!closing) speakReply(response.text);
+        }
       } catch (e: any) {
         const message = e?.message ?? 'Erro ao processar voz.';
         callbacks.onmessage({ type: 'error', text: message });

@@ -119,6 +119,11 @@ export interface Porta {
    */
   criarLinkDoAudio(caminho: string): Promise<string | null>;
   actualizarAlerta(id: string, mudancas: MudancasAlerta): Promise<void>;
+  /** Chamada de voz (Twilio) ao contacto de emergência, com mensagem falada. */
+  chamarContacto(
+    telefone: string,
+    textoVoz: string,
+  ): Promise<{ ok: boolean; sid?: string | null; status?: string | null; erro?: string | null }>;
 }
 
 export interface MudancasAlerta {
@@ -126,6 +131,11 @@ export interface MudancasAlerta {
   contact_notified_at?: string | null;
   contact_attempts?: number;
   contact_last_error?: string | null;
+  canais_tentados?: string[] | null;
+  canal_que_passou?: string | null;
+  contact_call_sid?: string | null;
+  contact_call_status?: string | null;
+  contact_called_at?: string | null;
   /**
    * ⚠️ Existe para o FECHO dos alertas que já não vão ser avisados. Só se
    * escreve `'expired'` — os outros estados são do admin ou do próprio fluxo.
@@ -440,22 +450,63 @@ async function notificarContactos(
       foiAutomatico: alerta.source !== 'botao_panico',
     });
 
-    let enviado = false;
+    // ── 1. Chamada de voz (Twilio) — primeira escolha ─────────────────────
+    // Um contacto acorda com uma chamada; o WhatsApp fica como registo e
+    // fallback. A chamada não depende de o telemóvel do utilizador ter gesto.
+    const canais: string[] = [];
+    let chamadaOk = false;
+    let chamadaSid: string | null = null;
+    let chamadaStatus: string | null = null;
+    let chamadaErro: string | null = null;
+
+    const quem = passageiro?.name ?? alerta.driver_name ?? 'um passageiro';
+    const sobreOCarro = corrida?.origem || corrida?.destino
+      ? ` Trajecto de ${corrida?.origem ?? 'origem'} para ${corrida?.destino ?? 'destino'}.`
+      : '';
+    const ligarDeVolta = passageiro?.phone ? ` Por favor, ligue de volta para ${passageiro.phone}.` : '';
+    const textoVoz =
+      `Alerta de emergência Zenith Ride. ${quem} pediu ajuda durante uma corrida.` +
+      `${sobreOCarro}${ligarDeVolta} Por favor, ligue imediatamente.`;
+
+    canais.push('voz');
     try {
-      enviado = await porta.enviarWhatsApp(normalizarTelefone(contacto), texto);
+      const r = await porta.chamarContacto(normalizarTelefone(contacto), textoVoz);
+      chamadaOk = r.ok;
+      chamadaSid = r.sid ?? null;
+      chamadaStatus = r.status ?? (r.ok ? 'queued' : 'failed');
+      chamadaErro = r.erro ?? null;
+      if (!r.ok) rel.erros.push(`voz alerta ${alerta.id}: ${r.erro ?? 'falhou'}`);
+    } catch (e) {
+      chamadaErro = mensagemDeErro(e);
+      rel.erros.push(`voz alerta ${alerta.id}: ${chamadaErro}`);
+    }
+
+    // ── 2. WhatsApp — registo/contexto com mapa e link do áudio ────────────
+    let enviadoWhats = false;
+    canais.push('whatsapp');
+    try {
+      enviadoWhats = await porta.enviarWhatsApp(normalizarTelefone(contacto), texto);
     } catch (e) {
       rel.erros.push(`whatsapp alerta ${alerta.id}: ${mensagemDeErro(e)}`);
     }
 
+    const entregue = chamadaOk || enviadoWhats;
     const tentativas = alerta.contact_attempts + 1;
 
     try {
-      if (enviado) {
+      if (entregue) {
         await porta.actualizarAlerta(alerta.id, {
           contact_phone: contacto,
           contact_notified_at: new Date(agoraMs).toISOString(),
           contact_attempts: tentativas,
-          contact_last_error: null,
+          contact_last_error: chamadaOk
+            ? null
+            : (chamadaErro ? `voz falhou: ${chamadaErro}`.slice(0, 300) : 'whatsapp entregue'),
+          canais_tentados: canais,
+          canal_que_passou: chamadaOk ? 'voz' : 'whatsapp',
+          contact_call_sid: chamadaSid,
+          contact_call_status: chamadaStatus,
+          contact_called_at: new Date(agoraMs).toISOString(),
         });
         rel.alertasNotificados++;
       } else {
@@ -466,8 +517,12 @@ async function notificarContactos(
           contact_attempts: tentativas,
           contact_last_error:
             tentativas >= MAX_TENTATIVAS_CONTACTO
-              ? 'desisti apos 3 tentativas'
-              : 'envio falhou — nova tentativa no proximo minuto',
+              ? 'desisti apos 3 tentativas (voz + whatsapp)'
+              : `envio falhou${chamadaErro ? ` (voz: ${chamadaErro})` : ''} — nova tentativa no proximo minuto`,
+          canais_tentados: canais,
+          contact_call_sid: chamadaSid,
+          contact_call_status: chamadaStatus,
+          contact_called_at: new Date(agoraMs).toISOString(),
         });
         rel.alertasFalhados++;
       }
@@ -543,20 +598,37 @@ async function enviarParaContacto(
     motivo,
   });
 
-  let enviado = false;
+  // 1. Chamada de voz primeiro (acorda o contacto), WhatsApp depois.
+  let chamadaOk = false;
+  try {
+    const km = Number.isFinite(inicioMs)
+      ? Math.max(0, Math.round((agoraMs - inicioMs) / 60_000))
+      : 0;
+    const voz =
+      `Alerta de segurança Zenith Ride. ${passageiro?.name ?? 'Um passageiro'} ` +
+      `está numa corrida que já devia ter terminado, há ${km} minutos.` +
+      `${motorista?.name ? ` Motorista ${motorista.name}.` : ''}` +
+      `${passageiro?.phone ? ` Ligue de volta para ${passageiro.phone}.` : ''} Por favor, verifique se está tudo bem.`;
+    const r = await porta.chamarContacto(normalizarTelefone(contacto), voz);
+    chamadaOk = r.ok;
+    if (!r.ok) rel.erros.push(`voz ${escada.id}: ${r.erro ?? 'falhou'}`);
+  } catch (e) {
+    rel.erros.push(`voz ${escada.id}: ${mensagemDeErro(e)}`);
+  }
 
+  let enviado = false;
   try {
     enviado = await porta.enviarWhatsApp(normalizarTelefone(contacto), texto);
   } catch (e) {
     rel.erros.push(`whatsapp ${escada.id}: ${mensagemDeErro(e)}`);
   }
 
-  // Se o envio falhar, NÃO se marca como enviado: a passagem seguinte tenta
-  // outra vez. Uma escada de segurança que desiste em silêncio não serve.
-  if (!enviado) {
+  // Se NENHUM canal passar, NÃO se marca como enviado: a passagem seguinte
+  // tenta outra vez. Uma escada de segurança que desiste em silêncio não serve.
+  if (!enviado && !chamadaOk) {
     rel.whatsappsFalhados++;
     await porta
-      .actualizarEscada(escada.id, { nota: 'tentativa de whatsapp falhou — sera repetida' })
+      .actualizarEscada(escada.id, { nota: 'tentativa de chamada e whatsapp falhou — sera repetida' })
       .catch(() => {});
     return;
   }
@@ -565,11 +637,13 @@ async function enviarParaContacto(
     await porta.actualizarEscada(escada.id, {
       estado: 'whatsapp_enviado',
       whatsapp_sent_at: new Date(agoraMs).toISOString(),
-      nota: `contacto de emergencia avisado (${motivo})`,
+      nota: chamadaOk
+        ? `contacto de emergencia avisado por chamada (${motivo})`
+        : `contacto de emergencia avisado por whatsapp (${motivo})`,
     });
     rel.whatsappsEnviados++;
   } catch (e) {
-    rel.erros.push(`registar whatsapp ${escada.id}: ${mensagemDeErro(e)}`);
+    rel.erros.push(`registar aviso ${escada.id}: ${mensagemDeErro(e)}`);
   }
 }
 

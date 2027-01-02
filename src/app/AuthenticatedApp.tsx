@@ -7,6 +7,7 @@ import FullPageSpinner from '../components/FullPageSpinner';
 import Toast from '../components/Toast';
 import ErrorBoundary from '../components/ErrorBoundary';
 import ScreamGuard from '../components/ScreamGuard';
+import EmergencyContactGate from '../components/EmergencyContactGate';
 import type { TabType} from '../types';
 import { UserRole, RideStatus } from '../types';
 import { mapService } from '../services/mapService';
@@ -210,6 +211,7 @@ export default function AuthenticatedApp() {
       {/* O grito tem de estar armado desde que o app abre — não só quando há
           corrida aceite. Vive aqui, na raiz, e não dentro do painel do
           passageiro: o motorista também precisa dele. */}
+      <EmergencyContactGate rideId={ride.rideId} status={ride.status} />
       <ScreamGuard
         userId={dbUser?.id}
         rideId={ride.rideId}

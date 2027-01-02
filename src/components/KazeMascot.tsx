@@ -11,8 +11,9 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { geminiService, getLocalKazeResponse } from '../services/geminiService';
-import type { KazeProposedAction } from '../services/kazeAppAgent';
+import type { KazeProposedAction, ContextoDoAgente } from '../services/kazeAppAgent';
 import { kazeAppAgent } from '../services/kazeAppAgent';
+import { callPhoneNumber } from '../services/voiceCallService';
 import { kazeSpeak, unlockNativeTTS, setKazeLiveVoiceActive } from '../lib/kazeVoice';
 import { kazeDiag } from '../lib/kazeVoiceDiag';
 import type { LatLng } from '../types';
@@ -121,6 +122,7 @@ const KAZE_LIVE_TOOL_LABELS: Record<string, string> = {
   get_current_ride:    'estado da corrida',
   navigate_app:        'navegação no app',
   cancel_current_ride: 'cancelamento de corrida',
+  call_phone_number:   'chamada telefónica',
 };
 
 type SupportedKazeGreetingRole = UserRole.PASSENGER | UserRole.DRIVER;
@@ -252,6 +254,37 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
   const [recentRides, setRecentRides] = useState<Array<{ id?: string; status?: string; origin?: string | null; destination?: string | null; priceKz?: number | null; createdAt?: string | null }>>([]);
   const recentRidesRef = useRef(recentRides);
   useEffect(() => { recentRidesRef.current = recentRides; }, [recentRides]);
+
+  // Contexto FRESCO para as ferramentas da voz. Antes o `toolContext` ficava
+  // congelado no arranque da sessão Live: se a corrida/ecrã/localização
+  // mudasse a meio, o Kaze executava com dados velhos.
+  const liveContextRef = useRef<ContextoDoAgente | null>(null);
+  useEffect(() => {
+    const coords = liveGpsCoords || userLocation || null;
+    const address = liveGpsAddress || userAddress || null;
+    const district = userDistrict || (coords ? mapService.districtFromCoords(coords) : null);
+    liveContextRef.current = {
+      userId,
+      userName: userName || undefined,
+      userRole: role,
+      userLocation: coords,
+      userAddress: address || undefined,
+      userDistrict: district,
+      hasActiveRide: rideStatus !== RideStatus.IDLE,
+      ride: rideStatus !== RideStatus.IDLE
+        ? {
+            status: activeRide?.status || rideStatus,
+            origin: activeRide?.origin,
+            destination: activeRide?.destination,
+            priceKz: activeRide?.priceKz,
+            driverName: activeRide?.driverName,
+          }
+        : null,
+      recentRides: recentRidesRef.current,
+      currentScreen: typeof window !== 'undefined' ? window.location.pathname : '/',
+      pendingAction: pendingActionRef.current,
+    };
+  }, [userId, role, userName, liveGpsCoords, liveGpsAddress, userAddress, userDistrict, userLocation, rideStatus, activeRide, recentRides, pendingAction]);
 
   // Histórico recente (5 viagens) para o Kaze responder "qual foi a minha última corrida?"
   useEffect(() => {
@@ -526,6 +559,33 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
               { role: 'model', text: 'Corrida cancelada com sucesso.' },
             ]);
             if (voiceEnabled) await kazeSpeak('Corrida cancelada com sucesso.');
+          }
+          break;
+        }
+
+        case 'CALL_NUMBER': {
+          const phone = String(action.data?.phoneNumber ?? '');
+          const message = String(action.data?.message ?? '');
+          if (!phone) {
+            showToast('Número em falta para a chamada.', 'error');
+            return;
+          }
+          const res = await callPhoneNumber({
+            phoneNumber: phone,
+            message,
+            purpose: String(action.data?.purpose ?? 'kaze_admin'),
+          });
+          setPendingAction(null);
+          if (res.success) {
+            const okText = `📞 Chamada iniciada para **${phone}**.`;
+            setMessages(prev => [...prev, { role: 'model', text: okText }]);
+            if (voiceEnabled) await kazeSpeak(`A ligar para ${phone}.`);
+            showToast(`A ligar para ${phone}...`, 'success');
+          } else {
+            const errText = `❌ Não consegui ligar para ${phone}: ${res.message ?? res.reason ?? 'erro'}.`;
+            setMessages(prev => [...prev, { role: 'model', text: errText }]);
+            if (voiceEnabled) await kazeSpeak('Não consegui completar a chamada.');
+            showToast(res.message ?? 'Falha ao ligar.', 'error');
           }
           break;
         }
@@ -1038,6 +1098,37 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
           setIsLive(false);
           liveSessionRef.current = null;
         },
+        // Modo Clássico = mesmo agente operacional do texto/Live (contexto +
+        // ferramentas + execução no app). Antes era um chat sem contexto nem
+        // tools e por isso não sabia que estava na Zenith Ride.
+        getContext: () => liveContextRef.current ?? {
+          userId,
+          userName: userName || undefined,
+          userRole: role,
+          userLocation: liveGpsCoords || userLocation || null,
+          userAddress: liveGpsAddress || userAddress || undefined,
+          userDistrict,
+          hasActiveRide: rideStatus !== RideStatus.IDLE,
+          ride: rideStatus !== RideStatus.IDLE ? activeRide : null,
+          recentRides: recentRidesRef.current,
+          currentScreen: typeof window !== 'undefined' ? window.location.pathname : '/',
+          pendingAction: pendingActionRef.current,
+        },
+        onAgentResult: (result) => {
+          if (!result) return;
+          const action = result.action as KazeProposedAction | undefined;
+          if (action && action.status === 'pending') {
+            setPendingAction(action);
+            setMessages(prev => [...prev, { role: 'model', text: result.text, action }]);
+          } else if (action && action.status === 'confirmed') {
+            setPendingAction(null);
+            void executeActionRef.current?.(action);
+          } else if (action && action.status === 'cancelled') {
+            setPendingAction(null);
+          } else if (result.text) {
+            setMessages(prev => [...prev, { role: 'model', text: result.text }]);
+          }
+        },
       });
       if (session) {
         liveSessionRef.current = session;
@@ -1235,6 +1326,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
         userRole: role,
         currentScreen,
         ride: rideInfo,
+        recentRides: recentRidesRef.current,
         pendingAction: pendingActionRef.current,
         voiceName: 'Aoede',
         languageCode: 'pt-PT',
@@ -1330,6 +1422,7 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                 create_contract: 'CREATE_CONTRACT',
                 cancel_current_ride: 'CANCEL_RIDE',
                 navigate_app: 'NAVIGATE_APP',
+                call_phone_number: 'CALL_NUMBER',
               };
               const pendingNow = pendingActionRef.current;
               const just = justExecutedRef.current;
@@ -1346,7 +1439,8 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                 };
               }
 
-              const result = await kazeAppAgent.resolveToolCall(name, args, toolContext);
+              const freshContext = liveContextRef.current ?? toolContext;
+              const result = await kazeAppAgent.resolveToolCall(name, args, freshContext);
               const action = result?.action as KazeProposedAction | undefined;
 
               if (action && action.status === 'pending') {
@@ -1632,7 +1726,8 @@ const KazeMascot: React.FC<KazeMascotProps> = ({
                             {m.action.type === 'REQUEST_RIDE' ? 'local_taxi' :
                              m.action.type === 'SCHEDULE_RIDE' ? 'calendar_month' :
                              m.action.type === 'CREATE_CONTRACT' ? 'school' :
-                             m.action.type === 'NAVIGATE_APP' ? 'open_in_new' : 'warning'}
+                             m.action.type === 'NAVIGATE_APP' ? 'open_in_new' :
+                             m.action.type === 'CALL_NUMBER' ? 'call' : 'warning'}
                           </span>
                           <span className="text-xs font-black uppercase tracking-wider text-on-surface">
                             {m.action.title}

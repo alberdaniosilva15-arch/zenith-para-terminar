@@ -21,7 +21,8 @@ export type KazeActionType =
   | 'CREATE_CONTRACT'
   | 'CHECK_BALANCE'
   | 'NAVIGATE_APP'
-  | 'CANCEL_RIDE';
+  | 'CANCEL_RIDE'
+  | 'CALL_NUMBER';
 
 export interface KazeProposedRide {
   origin: string;
@@ -554,7 +555,7 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
   "thought": "pensamento curto sobre o pedido",
   "text": "resposta amigável e acolhedora do Kaze em português de Luanda",
   "action": null ou {
-    "name": "request_ride" | "schedule_ride" | "create_contract" | "check_balance" | "get_current_ride" | "navigate_app" | "cancel_current_ride",
+    "name": "request_ride" | "schedule_ride" | "create_contract" | "check_balance" | "get_current_ride" | "navigate_app" | "cancel_current_ride" | "call_phone_number",
     "args": {
       "destination": "destino em Luanda (se pedido de corrida ou agendamento)",
       "origin": "origem se especificada, ou vazio",
@@ -1190,6 +1191,44 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
         };
       }
 
+      case 'call_phone_number': {
+        const isAdmin = context.userRole === 'admin';
+        if (!isAdmin) {
+          return {
+            text: 'Só o administrador pode pedir chamadas para números específicos, mano.',
+            speakText: 'Só o administrador pode pedir chamadas.',
+          };
+        }
+        const rawPhone = String(args.phone_number ?? args.phone ?? '').trim();
+        const digits = rawPhone.replace(/\D/g, '');
+        if (digits.length < 9) {
+          return {
+            text: 'Qual é o número completo? Manda no formato +244 9xx xxx xxx.',
+            speakText: 'Qual é o número completo?',
+          };
+        }
+        const normalized = rawPhone.startsWith('+')
+          ? `+${digits}`
+          : digits.startsWith('244')
+            ? `+${digits}`
+            : `+244${digits}`;
+        const message = typeof args.message === 'string' ? args.message.trim().slice(0, 500) : '';
+        const summary = `Chamada Twilio para ${normalized}${message ? ` · "${message.slice(0, 60)}"` : ''}`;
+        return {
+          text: `📞 Vou ligar para **${normalized}**.${message ? `\nMensagem: "${message}"` : ''}\n\nConfirmas a chamada?`,
+          speakText: `Vou ligar para ${normalized}. Confirmas?`,
+          isConfirmationQuery: true,
+          action: {
+            id: crypto.randomUUID(),
+            type: 'CALL_NUMBER',
+            title: 'Ligar por telefone',
+            summary,
+            data: { phoneNumber: normalized, message, purpose: 'kaze_admin' },
+            status: 'pending',
+          },
+        };
+      }
+
       default:
         return { text: fallbackText || 'Comando processado pelo Kaze.' };
     }
@@ -1296,6 +1335,17 @@ Responde SEMPRE e OBRIGATORIAMENTE em formato JSON válido com esta estrutura ex
     // 6. Cancelar corrida
     if (/cancela.*corrida|cancelar viagem/i.test(text)) {
       return await this._resolveToolAction('cancel_current_ride', {}, '', context);
+    }
+
+    // 6b. Admin: ligar para um número ("liga para +244...")
+    if (/\b(liga|ligar|telefona|telefonar|chama|chamar)\b/i.test(text) && /\+?\d[\d\s-]{7,}/.test(text)) {
+      const phoneMatch = text.match(/(\+?\d[\d\s-]{7,}\d)/);
+      const phone = phoneMatch?.[1]?.replace(/\s+/g, ' ').trim() ?? '';
+      const msgMatch = text.match(/(?:diz(?:er)?|mensagem|fala(?:r)?)\s+(?:que\s+)?(.+)$/i);
+      return await this._resolveToolAction('call_phone_number', {
+        phone_number: phone,
+        message: msgMatch?.[1]?.trim() ?? '',
+      }, '', context, message);
     }
 
     // 7. Conversa natural e inteligente offline / local (sem respostas robóticas repetitivas)

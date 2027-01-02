@@ -259,6 +259,7 @@ export interface KazeLiveOptions {
   /** Detalhes reais da corrida activa. */
   ride?: KazeRideInfo | null;
   pendingAction?: { type: string; title: string; summary?: string } | null;
+  recentRides?: Array<{ id?: string; status?: string; origin?: string | null; destination?: string | null; priceKz?: number | null; createdAt?: string | null }> | null;
   /** Nome da voz prebuilt do Gemini. Default: 'Aoede'. */
   voiceName?: string;
   /** Código ISO 639-1 para a síntese. Default: 'pt-PT'. */
@@ -397,6 +398,7 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
     userRole,
     currentScreen,
     ride,
+    recentRides,
     pendingAction,
     voiceName = 'Aoede',
     languageCode = 'pt-PT',
@@ -530,7 +532,28 @@ export async function startKazeLiveSession(options: KazeLiveOptions): Promise<Ka
   let token: string;
   let model: string;
   try {
-    const res = await geminiService.getKazeLiveToken();
+    // ⚠️ O token efémero tranca TODOS os campos do config Live (systemInstruction,
+    // tools, voz, transcrições). O contexto real tem de ir AQUI, não só no
+    // `config` do cliente — que é ignorado pelo servidor quando a constraint
+    // está presente. Sem isto o Live é um assistente genérico que não conhece
+    // a Zenith Ride nem consegue pedir táxis.
+    const tokenRole = (['passenger', 'driver', 'fleet_owner', 'admin'] as const).includes(
+      userRole as KazeRole,
+    )
+      ? (userRole as KazeRole)
+      : 'passenger';
+    const res = await geminiService.getKazeLiveToken({
+      userRole: tokenRole,
+      userName: userName ?? null,
+      userDistrict: userDistrict ?? null,
+      userAddress: userAddress ?? null,
+      currentScreen: currentScreen ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
+      hasActiveRide: !!hasActiveRide || !!ride,
+      ride: ride ?? null,
+      recentRides: recentRides ?? null,
+      pendingAction: pendingAction ?? null,
+      nowIso: new Date().toISOString(),
+    });
     token = (res as { ephemeral_token?: string; token?: string }).ephemeral_token
       ?? (res as { token?: string }).token
       ?? '';

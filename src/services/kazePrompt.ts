@@ -300,15 +300,38 @@ export const KAZE_APP_TOOLS = [
           },
         },
       },
+      {
+        name: 'call_phone_number',
+        description: 'Liga por telefone (Twilio) para um número específico. Só disponível para o administrador. Confirma sempre com o utilizador antes de ligar.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            phone_number: {
+              type: 'STRING',
+              description: 'Número de telefone em Angola (+244XXXXXXXXX ou 9 dígitos).',
+            },
+            message: {
+              type: 'STRING',
+              description: 'Mensagem curta que será dita na chamada (opcional).',
+            },
+          },
+          required: ['phone_number'],
+        },
+      },
     ],
   },
 ];
 
 /** Ferramentas permitidas para cada papel. */
 export function toolsForRole(role: KazeRole) {
-  if (role === 'passenger' || role === 'admin') return KAZE_APP_TOOLS;
+  if (role === 'passenger' || role === 'admin') {
+    const declarations = KAZE_APP_TOOLS[0]!.function_declarations.filter(
+      (d) => d.name !== 'call_phone_number' || role === 'admin',
+    );
+    return [{ function_declarations: declarations }];
+  }
   // Motorista / frota não pedem corridas de passageiro nem criam contratos.
-  const disallowed = new Set(['request_ride', 'schedule_ride', 'create_contract']);
+  const disallowed = new Set(['request_ride', 'schedule_ride', 'create_contract', 'call_phone_number']);
   const declarations = KAZE_APP_TOOLS[0]!.function_declarations.filter(
     (d) => !disallowed.has(d.name),
   );

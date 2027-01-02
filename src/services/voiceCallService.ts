@@ -65,3 +65,45 @@ export function describeVoiceCallError(result: VoiceCallResult): string {
       return result.message || 'Não foi possível iniciar a chamada.';
   }
 }
+
+export interface CustomCallResult {
+  success: boolean;
+  reason?: string;
+  message?: string;
+  to?: string;
+  sid?: string | null;
+  status?: string;
+}
+
+/** Kaze admin: liga via Twilio para um número específico. */
+export async function callPhoneNumber(params: {
+  phoneNumber: string;
+  message?: string;
+  purpose?: string;
+}): Promise<CustomCallResult> {
+  try {
+    const { data, error } = await supabase.functions.invoke('twilio-voice', {
+      body: {
+        action: 'call_number',
+        phone_number: params.phoneNumber,
+        message: params.message,
+        purpose: params.purpose ?? 'kaze_admin',
+      },
+    });
+    if (error) {
+      let payload: CustomCallResult | null = null;
+      try {
+        const ctx = (error as { context?: Response }).context;
+        if (ctx && typeof ctx.json === 'function') payload = await ctx.json();
+      } catch { /* ignore */ }
+      return payload ?? { success: false, reason: 'invoke_failed', message: error.message };
+    }
+    return (data ?? { success: false }) as CustomCallResult;
+  } catch (err) {
+    return {
+      success: false,
+      reason: 'network_error',
+      message: err instanceof Error ? err.message : 'Falha de rede ao ligar.',
+    };
+  }
+}

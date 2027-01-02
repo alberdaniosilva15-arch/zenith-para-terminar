@@ -45,6 +45,13 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const WA_TOKEN = Deno.env.get('WA_ACCESS_TOKEN') ?? '';
 const WA_PHONE_ID = Deno.env.get('WA_PHONE_NUMBER_ID') ?? '';
 
+// Twilio (mesmas credenciais do twilio-voice). A chamada de voz é o primeiro
+// canal do SOS: um contacto acorda com uma chamada, não com uma notificação.
+const TWILIO_SID = Deno.env.get('TWILIO_ACCOUNT_SID') ?? '';
+const TWILIO_TOKEN = Deno.env.get('TWILIO_AUTH_TOKEN') ?? '';
+const TWILIO_FROM = Deno.env.get('TWILIO_FROM_NUMBER') ?? Deno.env.get('TWILIO_CALLER_ID') ?? '';
+const TWILIO_VOICE = Deno.env.get('TWILIO_VOICE') ?? 'Google.pt-PT-Wavenet-E';
+
 // O cron do Supabase manda `SOS_CRON_SECRET`; um cron externo pode mandar o
 // `CRON_SECRET` que já existia. Ambos servem.
 const SOS_CRON_SECRET = Deno.env.get('SOS_CRON_SECRET') ?? '';
@@ -289,6 +296,55 @@ const porta: Porta = {
   async actualizarAlerta(id: string, mudancas: MudancasAlerta) {
     const { error } = await admin.from('panic_alerts').update(mudancas).eq('id', id);
     if (error) throw new Error(error.message);
+  },
+
+  async chamarContacto(telefone: string, textoVoz: string) {
+    if (!TWILIO_SID || !TWILIO_TOKEN || !TWILIO_FROM) {
+      return { ok: false, erro: 'twilio nao configurado (TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER)' };
+    }
+    const digits = telefone.replace(/\D/g, '');
+    const to = digits.startsWith('244') ? `+${digits}` : `+244${digits}`;
+    if (to.length < 12) return { ok: false, erro: 'telefone invalido' };
+
+    const esc = (v: string) =>
+      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    const fala = esc(textoVoz.slice(0, 700));
+    const twiml =
+      `<?xml version="1.0" encoding="UTF-8"?><Response>` +
+      `<Say language="pt-PT" voice="${esc(TWILIO_VOICE)}">${fala}</Say>` +
+      `<Pause length="1"/>` +
+      `<Say language="pt-PT" voice="${esc(TWILIO_VOICE)}">${fala}</Say>` +
+      `<Hangup/></Response>`;
+
+    const params = new URLSearchParams();
+    params.set('To', to);
+    params.set('From', TWILIO_FROM);
+    params.set('Twiml', twiml);
+    params.set('Timeout', '20');
+
+    const res = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Calls.json`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${btoa(`${TWILIO_SID}:${TWILIO_TOKEN}`)}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: params.toString(),
+      },
+    );
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = String((body as { message?: string })?.message ?? `twilio_${res.status}`);
+      return { ok: false, erro: msg.slice(0, 300) };
+    }
+    return {
+      ok: true,
+      sid: String((body as { sid?: string })?.sid ?? '') || null,
+      status: String((body as { status?: string })?.status ?? 'queued'),
+      erro: null,
+    };
   },
 };
 

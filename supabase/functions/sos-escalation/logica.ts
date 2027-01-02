@@ -408,6 +408,13 @@ export interface AlertaParaNotificar {
   contact_phone: string | null;
   contact_notified_at: string | null;
   contact_attempts: number;
+  /** Canais já tentados ('voz', 'whatsapp') e qual entregou. */
+  canais_tentados?: string[] | null;
+  canal_que_passou?: string | null;
+  /** Twilio: SID/estado da chamada de voz ao contacto. */
+  contact_call_sid?: string | null;
+  contact_call_status?: string | null;
+  contact_called_at?: string | null;
 }
 
 /**
@@ -432,9 +439,14 @@ export function alertaPrecisaDeAviso(
   const idade = agoraMs - criadoMs;
   if (idade > JANELA_ALERTAS_MS) return false;
 
-  // Ainda dentro da janela de gravação e ainda sem áudio: esperar. Assim o
-  // primeiro aviso já leva o link, em vez de sair sem ele.
-  if (idade < ESPERA_PARA_ANEXAR_AUDIO_MS && !alerta.audio_storage_path) {
+  // Ainda dentro da janela de gravação e ainda sem áudio: esperar. Só o botão
+  // de pânico grava 30 s de áudio; o grito/scream não grava, por isso não faz
+  // sentido atrasar a chamada ao contacto à espera de um ficheiro que não vem.
+  if (
+    alerta.source === 'botao_panico' &&
+    idade < ESPERA_PARA_ANEXAR_AUDIO_MS &&
+    !alerta.audio_storage_path
+  ) {
     return false;
   }
 
