@@ -193,7 +193,32 @@ export async function enviarSmsNativo(params: {
  * ⚠️ Já não escolhe horas: era 18h–5h e num assalto de manhã o contacto
  * recebia texto e não uma chamada.
  */
-export function makeEmergencyCall(telefone: string): void {
-  if (!telefone) return;
-  window.open(`tel:+${normalizarTelefone(telefone)}`, '_system');
+export function makeEmergencyCall(telefone: string): boolean {
+  if (!telefone) return false;
+  const url = `tel:+${normalizarTelefone(telefone)}`;
+  try {
+    // <a href="tel:"> é o caminho que os browsers e o WebView do Capacitor
+    // tratam como intent de chamada. `window.open(..., '_system')` só existe
+    // em plugins de browser e era bloqueado como popup por não haver gesto.
+    const a = document.createElement('a');
+    a.href = url;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return true;
+  } catch {
+    try {
+      window.location.href = url;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/** `tel:` para usar em botões <a href> — nunca é bloqueado. */
+export function linkTel(telefone: string): string {
+  return `tel:+${normalizarTelefone(telefone)}`;
 }

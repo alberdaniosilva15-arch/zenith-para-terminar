@@ -47,6 +47,8 @@ export function startScreamDetection(
     }
   };
 
+  let retryAudioArmed = false;
+
   const initAudio = async () => {
     if (!navigator.mediaDevices?.getUserMedia) return;
     try {
@@ -54,6 +56,20 @@ export function startScreamDetection(
       if (!active) { stream.getTracks().forEach(t => t.stop()); return; }
 
       audioCtx = new AudioContext();
+      // ⚠️ Sem gesto do utilizador o browser cria o AudioContext SUSPENSO.
+      // Num contexto suspenso o AnalyserNode devolve zeros e o grito nunca
+      // é detectado. Retoma-se já e, se o browser recusar, fica um ouvinte
+      // de gesto para retomar ao primeiro toque.
+      if (audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch { /* retoma no gesto */ }
+      }
+      if (audioCtx.state === 'suspended') {
+        const retomar = () => { audioCtx?.resume().catch(() => {}); };
+        window.addEventListener('pointerdown', retomar, { once: true });
+        window.addEventListener('touchstart', retomar, { once: true });
+        window.addEventListener('keydown', retomar, { once: true });
+      }
+
       const source = audioCtx.createMediaStreamSource(stream);
       const analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
@@ -91,6 +107,18 @@ export function startScreamDetection(
       detect();
     } catch (err) {
       console.warn('[ScreamDetector] Sem acesso ao microfone (Web Audio):', err);
+      // A permissão pode ter sido pedida antes de qualquer toque. Tenta outra
+      // vez no primeiro gesto, enquanto o detector ainda está activo.
+      if (!retryAudioArmed && active) {
+        retryAudioArmed = true;
+        const tentar = () => {
+          retryAudioArmed = false;
+          if (active && !stream) void initAudio();
+        };
+        window.addEventListener('pointerdown', tentar, { once: true });
+        window.addEventListener('touchstart', tentar, { once: true });
+        window.addEventListener('keydown', tentar, { once: true });
+      }
     }
   };
 
@@ -142,7 +170,16 @@ export function startScreamDetection(
       }
     };
 
-    try { recognition.start(); } catch { /* reconhecimento indisponível */ }
+    try {
+      recognition.start();
+    } catch {
+      // Sem gesto o Chrome pode recusar o arranque. Tenta no próximo toque.
+      const tentar = () => {
+        if (active) { try { recognition.start(); } catch { /* ignorado */ } }
+      };
+      window.addEventListener('pointerdown', tentar, { once: true });
+      window.addEventListener('touchstart', tentar, { once: true });
+    }
   };
 
   // A amplitude é LOCAL — nada sai do telemóvel. Fica sempre armada.

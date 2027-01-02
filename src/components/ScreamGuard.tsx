@@ -18,11 +18,12 @@
 // =============================================================================
 import { useEffect, useState } from 'react';
 import { useScreamGuard } from '../hooks/useScreamGuard';
-import { dispararPanico } from '../lib/panicDispatcher';
+import { dispararPanico, obterPosicao } from '../lib/panicDispatcher';
 import {
   construirMensagemDeEmergencia,
   linkDoWhatsApp,
   linkDoSms,
+  linkTel,
   enviarSmsNativo,
   makeEmergencyCall,
 } from '../lib/nativeEmergency';
@@ -35,6 +36,7 @@ export interface ScreamGuardProps {
   rideId?: string;
   emCorrida: boolean;
   emergencyPhone?: string;
+  nomePassageiro?: string;
   driverName?: string;
   matricula?: string;
   marcaECor?: string;
@@ -52,6 +54,7 @@ interface Enviado {
   links: { whatsapp: string | null; sms: string | null };
   semContacto: boolean;
   falhou: boolean;
+  telefone: string | null;
 }
 
 export default function ScreamGuard({
@@ -59,6 +62,7 @@ export default function ScreamGuard({
   rideId,
   emCorrida,
   emergencyPhone,
+  nomePassageiro,
   driverName,
   matricula,
   marcaECor,
@@ -104,19 +108,23 @@ export default function ScreamGuard({
         severity: 'critical',
       });
 
-      if (erro || !alertaId) {
-        setEnviado({ links: { whatsapp: null, sms: null }, semContacto: !emergencyPhone, falhou: true });
-        return;
+      const falhou = Boolean(erro || !alertaId);
+
+      if (falhou) {
+        console.error('[ScreamGuard] Alerta NAO criado — a avisar contacto pelas vias directas:', erro);
       }
 
-      const pos = await posicao;
+      // Mesmo quando o alerta falha (sem rede, RLS, etc.), o contacto tem de
+      // receber as vias directas (chamada/WhatsApp/SMS) com a posição actual.
+      const pos = await (falhou ? obterPosicao() : posicao);
 
       if (!emergencyPhone) {
-        setEnviado({ links: { whatsapp: null, sms: null }, semContacto: true, falhou: false });
+        setEnviado({ links: { whatsapp: null, sms: null }, semContacto: true, falhou, telefone: null });
         return;
       }
 
       const mensagem = construirMensagemDeEmergencia({
+        nomePassageiro,
         nomeMotorista: driverName,
         matricula,
         marcaECor,
@@ -133,16 +141,18 @@ export default function ScreamGuard({
           sms: linkDoSms(emergencyPhone, mensagem),
         },
         semContacto: false,
-        falhou: false,
+        falhou,
+        telefone: emergencyPhone,
       });
 
       // O SMS nativo só existe empacotado; no browser devolve false e o botão
-      // `sms:` no ecrã é o caminho. A chamada sai a seguir.
+      // `sms:` no ecrã é o caminho. A chamada automatica tenta-se a seguir;
+      // o botão "Ligar ao contacto" fica sempre no ecrã como rede segura.
       void enviarSmsNativo({ telefone: emergencyPhone, mensagem });
       setTimeout(() => makeEmergencyCall(emergencyPhone), 2500);
     })();
      
-  }, [pendente, userId, rideId, emergencyPhone, driverName, matricula, marcaECor, origem, destino, telefonePassageiro]);
+  }, [pendente, userId, rideId, emergencyPhone, nomePassageiro, driverName, matricula, marcaECor, origem, destino, telefonePassageiro]);
 
   // ── Aviso do falso positivo: grande, no meio, impossível de não ver ───────
   if (pendente) {
@@ -196,12 +206,23 @@ export default function ScreamGuard({
         }}
       >
         <strong style={{ color: 'var(--danger-soft)' }}>
-          {enviado.falhou
-            ? 'Não conseguimos registar o alerta'
-            : enviado.semContacto
-              ? 'Alerta registado — sem contacto definido'
+          {enviado.semContacto
+            ? (enviado.falhou ? 'Alerta NÃO registado — sem contacto definido' : 'Alerta registado — sem contacto definido')
+            : enviado.falhou
+              ? 'Alerta NÃO registado — liga ao teu contacto agora'
               : 'Contacto de emergência avisado'}
         </strong>
+
+        {enviado.telefone && (
+          <a
+            href={linkTel(enviado.telefone)}
+            className="zr-button zr-button--danger zr-button--block"
+            style={{ justifyContent: 'center', fontWeight: 700 }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: 'inherit', verticalAlign: 'middle', marginRight: '6px' }}>call</span>
+            Ligar ao contacto de emergência
+          </a>
+        )}
 
         {enviado.links.whatsapp && (
           <a

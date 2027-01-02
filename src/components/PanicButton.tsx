@@ -6,10 +6,11 @@ import {
   linkDoSms,
   abrirAbaParaOWhatsApp,
   levarAbaPara,
+  linkTel,
   enviarSmsNativo,
   makeEmergencyCall,
 } from '../lib/nativeEmergency';
-import { dispararPanico, type PanicSource } from '../lib/panicDispatcher';
+import { dispararPanico, obterPosicao, type PanicSource } from '../lib/panicDispatcher';
 
 interface PanicButtonProps {
   userId: string;
@@ -283,8 +284,11 @@ export default function PanicButton({
 
     if (erro || !alertaId) {
       // Já não se engole: o alerta NÃO existe e quem está a pedir socorro tem
-      // de saber, para poder ligar 113/112 à mão.
+      // de saber. Mas o contacto de emergência continua a poder ser avisado
+      // pelas vias directas (chamada/WhatsApp/SMS) — não se aborta tudo.
       setFalhaAoRegistar(erro ?? 'sem id de volta');
+      const posFalha = await obterPosicao();
+      await avisarOContacto(posFalha, janela);
       return;
     }
 
@@ -365,6 +369,17 @@ export default function PanicButton({
         )}
 
         {/* A rede de segurança: um <a href> verdadeiro nunca é bloqueado. */}
+        {emergencyPhone && !emergencyContactMissing && (
+          <a
+            href={linkTel(emergencyPhone)}
+            className="zr-button zr-button--danger zr-button--block"
+            style={{ justifyContent: 'center', fontWeight: 700 }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: 'inherit', verticalAlign: 'middle', marginRight: '6px' }}>call</span>
+            Ligar ao contacto de emergência
+          </a>
+        )}
+
         {linkWhatsApp && (
           <a
             href={linkWhatsApp}

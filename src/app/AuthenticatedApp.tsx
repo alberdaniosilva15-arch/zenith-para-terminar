@@ -219,6 +219,7 @@ export default function AuthenticatedApp() {
           ride.status === RideStatus.IN_PROGRESS
         }
         emergencyPhone={profile?.emergency_contact_phone ?? undefined}
+        nomePassageiro={profile?.name ?? undefined}
         driverName={ride.driverName}
         telefonePassageiro={profile?.phone ?? undefined}
       />
