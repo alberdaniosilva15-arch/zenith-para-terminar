@@ -370,12 +370,6 @@ const Login: React.FC = () => {
               <span aria-hidden="true" />
             </div>
 
-            <h1 className="login-title">Introduz as tuas<br />credenciais</h1>
-            <p className="login-subtitle">
-              Fluxo completo de entrada, registo, recuperação,<br />
-              redefinição, Google e escolha de papel.
-            </p>
-
             <div className="login-tabs" role="tablist" aria-label="Modo de acesso">
               <button
                 role="tab"

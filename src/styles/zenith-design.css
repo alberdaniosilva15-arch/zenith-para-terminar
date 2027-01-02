@@ -1612,27 +1612,6 @@ html[data-theme="light"] .zr-shell--login .login-emblem video {
   transform: scaleX(-1);
 }
 
-.login-title {
-  margin: 0;
-  padding: 6px;
-  text-align: center;
-  font-family: inherit;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-}
-
-.login-subtitle {
-  margin: 0 auto;
-  text-align: center;
-  font-size: 12px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.5);
-  max-width: 100%;
-}
-
 /* Tabs (Entrar / Criar Conta / Recuperar) no estilo dos campos/botões */
 .login-tabs {
   margin-top: 18px;
