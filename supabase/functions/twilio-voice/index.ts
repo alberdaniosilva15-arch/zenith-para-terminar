@@ -701,7 +701,7 @@ async function handleOutboundVoice(req: Request, callId: string, admin: ReturnTy
   );
 }
 
-async function handleOutboundStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
+async function handleOutboundStatus(req: Request, callId: string, admin: ReturnType<typeof createClient>): Promise<Response> {
   const params = new URLSearchParams(await req.text());
   const k = new URL(req.url).searchParams.get('k') ?? '';
   if (k !== OUTBOUND_CB_TOKEN) {
